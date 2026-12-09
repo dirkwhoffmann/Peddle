@@ -382,10 +382,7 @@ Debugger::disassembleRecordedBytes(isize i, char *str) const
 void
 Debugger::jump(u16 addr)
 {
-    cpu.reg.pc = addr;
-    cpu.reg.pc0 = addr;
-    cpu.next = fetch;
-
+    cpu.jump(addr);
     cpu.jumpedTo(addr);
 }
 

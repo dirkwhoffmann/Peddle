@@ -176,13 +176,13 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
      */
     net.init();
     net.cycle();
-    cpu.setModel(CPURevision::MOS_6502);
+    cpu.setModel(CPUModel::MOS_6502);
     memcpy(cpu.ram, memory, sizeof(cpu.ram));
     cpu.reset();
-    cpu.reg.a = readA(net.state);
-    cpu.reg.x = readX(net.state);
-    cpu.reg.y = readY(net.state);
-    cpu.reg.sp = readSP(net.state);
+    cpu.setA(readA(net.state));
+    cpu.setX(readX(net.state));
+    cpu.setY(readY(net.state));
+    cpu.setSP(readSP(net.state));
     cpu.setP(readP(net.state) | 0x30);  // Bits 4 and 5 don't exist in the chip
     cpu.jammed = false;
     cpu.log.clear();
@@ -240,7 +240,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
         // Peddle's registers at the instruction boundary
         if (peddleSync) {
-            snap = { cpu.reg.a, cpu.reg.x, cpu.reg.y, cpu.reg.sp, u8(cpu.getP() & 0xCF) };
+            snap = { cpu.getA(), cpu.getX(), cpu.getY(), cpu.getSP(), u8(cpu.getP() & 0xCF) };
         }
 
         Cycle n = net.cycle();
@@ -253,7 +253,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
              * the first cycle (an opcode fetch of the injected BRK), which
              * Peddle does not.
              */
-            if (cyc == 0) cpu.reg.pc = cpu.reg.pc0 = n.addr;
+            if (cyc == 0) { cpu.setPC(n.addr); cpu.setPC0(n.addr); }
             n.sync = false;
         }
 

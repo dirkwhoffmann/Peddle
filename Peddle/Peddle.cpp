@@ -30,21 +30,52 @@ Peddle::Peddle()
     registerInstructions();
 }
 
+std::string
+Peddle::version()
+{
+    std::string result;
+
+    result = std::to_string(Version::major) + "." + std::to_string(Version::minor);
+    if constexpr (Version::patch > 0) result += "." + std::to_string(Version::patch);
+    if constexpr (Version::beta > 0) result += 'b' + std::to_string(Version::beta);
+
+    return result;
+}
+
+std::string
+Peddle::build()
+{
+#ifdef NDEBUG
+    std::string db = "";
+#else
+    std::string db = " [DEBUG BUILD]";
+#endif
+
+    return version() + db + " (" + __DATE__ + " " + __TIME__ + ")";
+}
+
 void
-Peddle::setModel(CPURevision cpuModel)
+Peddle::jump(u16 addr)
+{
+    reg.pc = reg.pc0 = addr;
+    next = fetch;
+}
+
+void
+Peddle::setModel(CPUModel cpuModel)
 {
     this->cpuModel = cpuModel;
 }
 
-u16
+bool
 Peddle::hasProcessorPort() const
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502:  return hasProcessorPort<CPURevision::MOS_6502>();
-        case CPURevision::MOS_6507:  return hasProcessorPort<CPURevision::MOS_6507>();
-        case CPURevision::MOS_6510:  return hasProcessorPort<CPURevision::MOS_6510>();
-        case CPURevision::MOS_8502:  return hasProcessorPort<CPURevision::MOS_8502>();
+        case CPUModel::MOS_6502:  return hasProcessorPort<CPUModel::MOS_6502>();
+        case CPUModel::MOS_6507:  return hasProcessorPort<CPUModel::MOS_6507>();
+        case CPUModel::MOS_6510:  return hasProcessorPort<CPUModel::MOS_6510>();
+        case CPUModel::MOS_8502:  return hasProcessorPort<CPUModel::MOS_8502>();
 
         default:
             fatalError;
@@ -52,44 +83,44 @@ Peddle::hasProcessorPort() const
 
 }
 
-template <CPURevision C> u16
+template <CPUModel C> bool
 Peddle::hasProcessorPort() const
 {
-    return C == CPURevision::MOS_6510 || C == CPURevision::MOS_8502;
+    return C == CPUModel::MOS_6510 || C == CPUModel::MOS_8502;
 }
-template u16 Peddle::hasProcessorPort<CPURevision::MOS_6502>() const;
-template u16 Peddle::hasProcessorPort<CPURevision::MOS_6507>() const;
-template u16 Peddle::hasProcessorPort<CPURevision::MOS_6510>() const;
-template u16 Peddle::hasProcessorPort<CPURevision::MOS_8502>() const;
+template bool Peddle::hasProcessorPort<CPUModel::MOS_6502>() const;
+template bool Peddle::hasProcessorPort<CPUModel::MOS_6507>() const;
+template bool Peddle::hasProcessorPort<CPUModel::MOS_6510>() const;
+template bool Peddle::hasProcessorPort<CPUModel::MOS_8502>() const;
 
 u16
 Peddle::addrMask() const
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502:  return addrMask<CPURevision::MOS_6502>();
-        case CPURevision::MOS_6507:  return addrMask<CPURevision::MOS_6507>();
-        case CPURevision::MOS_6510:  return addrMask<CPURevision::MOS_6510>();
-        case CPURevision::MOS_8502:  return addrMask<CPURevision::MOS_8502>();
+        case CPUModel::MOS_6502:  return addrMask<CPUModel::MOS_6502>();
+        case CPUModel::MOS_6507:  return addrMask<CPUModel::MOS_6507>();
+        case CPUModel::MOS_6510:  return addrMask<CPUModel::MOS_6510>();
+        case CPUModel::MOS_8502:  return addrMask<CPUModel::MOS_8502>();
 
         default:
             fatalError;
     }
 }
 
-template <CPURevision C> u16
+template <CPUModel C> u16
 Peddle::addrMask() const
 {
     switch (C) {
 
-        case CPURevision::MOS_6507: return 0x1FFF;
+        case CPUModel::MOS_6507: return 0x1FFF;
         default:                    return 0xFFFF;
     }
 }
-template u16 Peddle::addrMask<CPURevision::MOS_6502>() const;
-template u16 Peddle::addrMask<CPURevision::MOS_6507>() const;
-template u16 Peddle::addrMask<CPURevision::MOS_6510>() const;
-template u16 Peddle::addrMask<CPURevision::MOS_8502>() const;
+template u16 Peddle::addrMask<CPUModel::MOS_6502>() const;
+template u16 Peddle::addrMask<CPUModel::MOS_6507>() const;
+template u16 Peddle::addrMask<CPUModel::MOS_6510>() const;
+template u16 Peddle::addrMask<CPUModel::MOS_8502>() const;
 
 void
 Peddle::pullDownNmiLine(u8 mask)

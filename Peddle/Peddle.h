@@ -13,8 +13,18 @@
 #include "PeddleDebugger.h"
 #include "SymbolTable.h"
 #include "PeddleUtils.h"
+#include <string>
 
 namespace peddle {
+
+namespace Version {
+
+inline constexpr int major = 2;
+inline constexpr int minor = 1;
+inline constexpr int patch = 0;
+inline constexpr int beta  = 1;
+
+}
 
 class Peddle {
 
@@ -49,7 +59,7 @@ protected:
     isize id;
 
     // Emulated CPU model
-    CPURevision cpuModel = CPURevision::MOS_6510;
+    CPUModel cpuModel = CPUModel::MOS_6510;
 
 
     //
@@ -181,6 +191,65 @@ public:
     Peddle();
     virtual ~Peddle() = default;
 
+    // Returns the version number, e.g., "2.1b1"
+    static std::string version();
+
+    // Returns the version number together with build information
+    static std::string build();
+
+
+    //
+    // Serializing
+    //
+
+public:
+
+    /* Serializes the internal state.
+     * The function applies the worker to all state variables with operator
+     * <<. The clock is not included, because applications usually treat it
+     * separately (e.g., VirtualC64 keeps it on a soft reset).
+     */
+    template <class W> void serialize(W &worker)
+    {
+        worker
+
+        << flags
+        << next
+        << pendingRead
+
+        << reg.pc
+        << reg.pc0
+        << reg.ir
+        << reg.sp
+        << reg.a
+        << reg.x
+        << reg.y
+        << reg.adl
+        << reg.adh
+        << reg.idl
+        << reg.d
+        << reg.ovl
+        << reg.sr.n
+        << reg.sr.v
+        << reg.sr.b
+        << reg.sr.d
+        << reg.sr.i
+        << reg.sr.z
+        << reg.sr.c
+        << reg.pport.data
+        << reg.pport.direction
+
+        << rdyLine
+        << rdyLineUp
+        << rdyLineDown
+        << nmiLine
+        << irqLine
+        << edgeDetector
+        << levelDetector
+        << doNmi
+        << doIrq;
+    }
+
 
     //
     // Initializing (PeddleInit_cpp)
@@ -207,7 +276,10 @@ private:
 public:
 
     // Selects the emulated CPU model
-    void setModel(CPURevision cpuModel);
+    void setModel(CPUModel cpuModel);
+
+    // Returns the emulated CPU model
+    CPUModel getModel() const { return cpuModel; }
 
 
     //
@@ -217,15 +289,22 @@ public:
 public:
 
     // Informs whether the selected CPU model has a processor port
-    u16 hasProcessorPort() const;
-    template <CPURevision C> u16 hasProcessorPort() const;
+    bool hasProcessorPort() const;
+    template <CPUModel C> bool hasProcessorPort() const;
 
     // Returns the address bus mask for this CPU model
+    u16 getAddrMask() const { return addrMask(); }
     u16 addrMask() const;
-    template <CPURevision C> u16 addrMask() const;
+    template <CPUModel C> u16 addrMask() const;
 
     // Returns true if the next cycle marks the beginning of an instruction
     bool inFetchPhase() const { return next == fetch; }
+
+    /* Continues execution at the specified address.
+     * The current instruction (or interrupt or reset sequence) is aborted,
+     * and the CPU fetches the next opcode from the specified address.
+     */
+    void jump(u16 addr);
 
 
     //
@@ -235,6 +314,7 @@ public:
 public:
     
     // Returns the length of an instruction in bytes
+    isize instrLength(u16 addr) const { return getLengthOfInstructionAt(addr); }
     isize getLengthOfInstruction(u8 opcode) const;
     isize getLengthOfInstructionAt(u16 addr) const;
     isize getLengthOfCurrentInstruction() const;
@@ -254,32 +334,32 @@ public:
      * and leaves the stack pointer at $FD.
      */
     void reset();
-    template <CPURevision C> void reset();
+    template <CPUModel C> void reset();
 
     // Exexutes the CPU for a single cycle
     void execute();
-    template <CPURevision C> void execute();
+    template <CPUModel C> void execute();
 
     // Executes the CPU for the specified number of cycles
     void execute(int count);
-    template <CPURevision C> void execute(int count);
+    template <CPUModel C> void execute(int count);
 
     // Executes the CPU for a single instruction
     void executeInstruction();
-    template <CPURevision C> void executeInstruction();
+    template <CPUModel C> void executeInstruction();
 
     // Executes the CPU for the specified number of instructions
     void executeInstruction(int count);
-    template <CPURevision C> void executeInstruction(int count);
+    template <CPUModel C> void executeInstruction(int count);
 
     // Executes the CPU until the fetch phase is reached
     void finishInstruction();
-    template <CPURevision C> void finishInstruction();
+    template <CPUModel C> void finishInstruction();
 
 protected:
 
     // Called after the last microcycle has been completed
-    template <CPURevision C> void done();
+    template <CPUModel C> void done();
 
 
     //
@@ -319,8 +399,29 @@ public:
      * the command have already been computed.
      */
     u16 getPC0() const { return reg.pc0; }
+    void setPC0(u16 val) { reg.pc0 = val; }
 
-    u16 getSP() const { return reg.sp; }
+    /* Returns or sets the program counter.
+     * setPC() only changes the register. To continue execution at another
+     * address, use jump().
+     */
+    u16 getPC() const { return reg.pc; }
+    void setPC(u16 val) { reg.pc = val; }
+
+    u8 getSP() const { return reg.sp; }
+    void setSP(u8 val) { reg.sp = val; }
+
+    u8 getA() const { return reg.a; }
+    void setA(u8 val) { reg.a = val; }
+
+    u8 getX() const { return reg.x; }
+    void setX(u8 val) { reg.x = val; }
+
+    u8 getY() const { return reg.y; }
+    void setY(u8 val) { reg.y = val; }
+
+    // Grants read access to the complete register set
+    const Registers &getRegisters() const { return reg; }
 
     bool getN() const { return reg.sr.n; }
     void setN(bool value) { reg.sr.n = value; }
@@ -358,19 +459,19 @@ private:
 
 private:
 
-    template <CPURevision C> u8 read(u16 addr);
-    template <CPURevision C> u8 readZeroPage(u8 addr);
-    template <CPURevision C> u8 readStack(u8 sp);
+    template <CPUModel C> u8 read(u16 addr);
+    template <CPUModel C> u8 readZeroPage(u8 addr);
+    template <CPUModel C> u8 readStack(u8 sp);
 
-    template <CPURevision C> void readIdle(u16 addr);
-    template <CPURevision C> void readZeroPageIdle(u8 addr);
-    template <CPURevision C> void readStackIdle(u8 sp);
+    template <CPUModel C> void readIdle(u16 addr);
+    template <CPUModel C> void readZeroPageIdle(u8 addr);
+    template <CPUModel C> void readStackIdle(u8 sp);
 
-    template <CPURevision C> void write(u16 addr, u8 value);
-    template <CPURevision C> void writeZeroPage(u8 addr, u8 value);
-    template <CPURevision C> void writeStack(u8 sp, u8 value);
+    template <CPUModel C> void write(u16 addr, u8 value);
+    template <CPUModel C> void writeZeroPage(u8 addr, u8 value);
+    template <CPUModel C> void writeStack(u8 sp, u8 value);
 
-    template <CPURevision C> u16 readDasm(u16 addr) const;
+    template <CPUModel C> u16 readDasm(u16 addr) const;
 
     
     //
@@ -417,6 +518,7 @@ protected:
 protected:
 
     // State delegates
+    virtual void didResetCPU() { }
     virtual void cpuDidJam() { }
 
     // Exception delegates

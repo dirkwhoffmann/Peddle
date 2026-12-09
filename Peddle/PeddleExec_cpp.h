@@ -315,17 +315,17 @@ Peddle::reset()
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502: reset<CPURevision::MOS_6502>(); break;
-        case CPURevision::MOS_6507: reset<CPURevision::MOS_6507>(); break;
-        case CPURevision::MOS_6510: reset<CPURevision::MOS_6510>(); break;
-        case CPURevision::MOS_8502: reset<CPURevision::MOS_8502>(); break;
+        case CPUModel::MOS_6502: reset<CPUModel::MOS_6502>(); break;
+        case CPUModel::MOS_6507: reset<CPUModel::MOS_6507>(); break;
+        case CPUModel::MOS_6510: reset<CPUModel::MOS_6510>(); break;
+        case CPUModel::MOS_8502: reset<CPUModel::MOS_8502>(); break;
 
         default:
             fatalError;
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::reset()
 {
     clock = 0;
@@ -361,24 +361,24 @@ Peddle::execute()
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502: execute<CPURevision::MOS_6502>(); break;
-        case CPURevision::MOS_6507: execute<CPURevision::MOS_6507>(); break;
-        case CPURevision::MOS_6510: execute<CPURevision::MOS_6510>(); break;
-        case CPURevision::MOS_8502: execute<CPURevision::MOS_8502>(); break;
+        case CPUModel::MOS_6502: execute<CPUModel::MOS_6502>(); break;
+        case CPUModel::MOS_6507: execute<CPUModel::MOS_6507>(); break;
+        case CPUModel::MOS_6510: execute<CPUModel::MOS_6510>(); break;
+        case CPUModel::MOS_8502: execute<CPUModel::MOS_8502>(); break;
 
         default:
             fatalError;
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::execute()
 {
     switch (next) {
             
         case fetch:
 
-            if constexpr (C != CPURevision::MOS_6507) {
+            if constexpr (C != CPUModel::MOS_6507) {
 
                 // Check interrupt lines
                 if (unlikely(doNmi)) {
@@ -499,6 +499,7 @@ Peddle::execute()
             SET_PCH(reg.d);
             reg.pc0 = reg.pc;
             next = fetch;
+            didResetCPU();
             return;
 
             //
@@ -3148,17 +3149,17 @@ Peddle::execute(int count)
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502: execute<CPURevision::MOS_6502>(count); break;
-        case CPURevision::MOS_6507: execute<CPURevision::MOS_6507>(count); break;
-        case CPURevision::MOS_6510: execute<CPURevision::MOS_6510>(count); break;
-        case CPURevision::MOS_8502: execute<CPURevision::MOS_8502>(count); break;
+        case CPUModel::MOS_6502: execute<CPUModel::MOS_6502>(count); break;
+        case CPUModel::MOS_6507: execute<CPUModel::MOS_6507>(count); break;
+        case CPUModel::MOS_6510: execute<CPUModel::MOS_6510>(count); break;
+        case CPUModel::MOS_8502: execute<CPUModel::MOS_8502>(count); break;
 
         default:
             fatalError;
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::execute(int count)
 {
     for (int j = 0; j < count; j++) { execute<C>(); }
@@ -3169,17 +3170,17 @@ Peddle::executeInstruction()
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502: executeInstruction<CPURevision::MOS_6502>(); break;
-        case CPURevision::MOS_6507: executeInstruction<CPURevision::MOS_6507>(); break;
-        case CPURevision::MOS_6510: executeInstruction<CPURevision::MOS_6510>(); break;
-        case CPURevision::MOS_8502: executeInstruction<CPURevision::MOS_8502>(); break;
+        case CPUModel::MOS_6502: executeInstruction<CPUModel::MOS_6502>(); break;
+        case CPUModel::MOS_6507: executeInstruction<CPUModel::MOS_6507>(); break;
+        case CPUModel::MOS_6510: executeInstruction<CPUModel::MOS_6510>(); break;
+        case CPUModel::MOS_8502: executeInstruction<CPUModel::MOS_8502>(); break;
 
         default:
             fatalError;
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::executeInstruction()
 {
     // Execute a singe cycle
@@ -3194,17 +3195,17 @@ Peddle::executeInstruction(int count)
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502: executeInstruction<CPURevision::MOS_6502>(count); break;
-        case CPURevision::MOS_6507: executeInstruction<CPURevision::MOS_6507>(count); break;
-        case CPURevision::MOS_6510: executeInstruction<CPURevision::MOS_6510>(count); break;
-        case CPURevision::MOS_8502: executeInstruction<CPURevision::MOS_8502>(count); break;
+        case CPUModel::MOS_6502: executeInstruction<CPUModel::MOS_6502>(count); break;
+        case CPUModel::MOS_6507: executeInstruction<CPUModel::MOS_6507>(count); break;
+        case CPUModel::MOS_6510: executeInstruction<CPUModel::MOS_6510>(count); break;
+        case CPUModel::MOS_8502: executeInstruction<CPUModel::MOS_8502>(count); break;
 
         default:
             fatalError;
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::executeInstruction(int count)
 {
     for (int j = 0; j < count; j++) { executeInstruction<C>(); }
@@ -3215,23 +3216,23 @@ Peddle::finishInstruction()
 {
     switch (cpuModel) {
 
-        case CPURevision::MOS_6502: finishInstruction<CPURevision::MOS_6502>(); break;
-        case CPURevision::MOS_6507: finishInstruction<CPURevision::MOS_6507>(); break;
-        case CPURevision::MOS_6510: finishInstruction<CPURevision::MOS_6510>(); break;
-        case CPURevision::MOS_8502: finishInstruction<CPURevision::MOS_8502>(); break;
+        case CPUModel::MOS_6502: finishInstruction<CPUModel::MOS_6502>(); break;
+        case CPUModel::MOS_6507: finishInstruction<CPUModel::MOS_6507>(); break;
+        case CPUModel::MOS_6510: finishInstruction<CPUModel::MOS_6510>(); break;
+        case CPUModel::MOS_8502: finishInstruction<CPUModel::MOS_8502>(); break;
 
         default:
             fatalError;
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::finishInstruction()
 {
     while (!inFetchPhase()) execute<C>();
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::done() {
 
     if (flags) {

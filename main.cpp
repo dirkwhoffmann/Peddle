@@ -43,7 +43,7 @@ public:
         (void)disassembler.disassemble(instr, getPC0());
 
         printf("%04X %02X %02X %02X %02X %02X  %d%d1%d%d%d%d%d %-15s",
-               getPC0(), getP(), reg.a, reg.x, reg.y, reg.sp,
+               getPC0(), getP(), getA(), getX(), getY(), getSP(),
                getN(), getV(), getB(), getD(), getI(), getZ(), getC(), instr
                );
 

@@ -70,14 +70,17 @@ static constexpr int CPU_CHECK_CP           = (1 << 3);
 // Enumerations
 //
 
-/// CPU revision
-enum class CPURevision
+/// CPU model
+enum class CPUModel
 {
     MOS_6502,       ///< PET 2001, VC 20, Atari 800, Apple I/II, BBC Micro
     MOS_6507,       ///< Atari 2600
     MOS_6510,       ///< C64
     MOS_8502        ///< C128
 };
+
+/// Former name of CPUModel (deprecated)
+using CPURevision = CPUModel;
 
 enum class AddrMode : long
 {

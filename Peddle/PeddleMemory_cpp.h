@@ -13,7 +13,7 @@ watchpointReached(addr); \
 
 #if PEDDLE_SIMPLE_MEMORY_API == true
 
-template <CPURevision C> u8
+template <CPUModel C> u8
 Peddle::read(u16 addr)
 {
     CHECK_WATCHPOINT
@@ -25,7 +25,7 @@ Peddle::read(u16 addr)
     return read(addr & addrMask<C>());
 }
 
-template <CPURevision C> u8
+template <CPUModel C> u8
 Peddle::readZeroPage(u8 addr)
 {
     CHECK_WATCHPOINT
@@ -37,14 +37,14 @@ Peddle::readZeroPage(u8 addr)
     return read(addr & addrMask<C>());
 }
 
-template <CPURevision C> u8
+template <CPUModel C> u8
 Peddle::readStack(u8 addr)
 {
     CHECK_WATCHPOINT
     return read(u16(addr) + 0x100);
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::readIdle(u16 addr)
 {
     if (PEDDLE_EMULATE_IDLE_ACCESSES) {
@@ -59,7 +59,7 @@ Peddle::readIdle(u16 addr)
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::readZeroPageIdle(u8 addr)
 {
     if (PEDDLE_EMULATE_IDLE_ACCESSES) {
@@ -74,7 +74,7 @@ Peddle::readZeroPageIdle(u8 addr)
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::readStackIdle(u8 addr)
 {
     if (PEDDLE_EMULATE_IDLE_ACCESSES) {
@@ -84,7 +84,7 @@ Peddle::readStackIdle(u8 addr)
     }
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::write(u16 addr, u8 val)
 {
     CHECK_WATCHPOINT
@@ -96,7 +96,7 @@ Peddle::write(u16 addr, u8 val)
     write(addr & addrMask<C>(), val);
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::writeZeroPage(u8 addr, u8 val)
 {
     CHECK_WATCHPOINT
@@ -108,7 +108,7 @@ Peddle::writeZeroPage(u8 addr, u8 val)
     write(u16(addr), val);
 }
 
-template <CPURevision C> void
+template <CPUModel C> void
 Peddle::writeStack(u8 addr, u8 val)
 {
     CHECK_WATCHPOINT
@@ -116,7 +116,7 @@ Peddle::writeStack(u8 addr, u8 val)
 }
 
 /*
-template <CPURevision C> u16
+template <CPUModel C> u16
 Peddle::readResetVector()
 {
     u16 addr = 0xFFFC & addrMask<C>();
@@ -133,7 +133,7 @@ Peddle::readResetVector()
     return u16(read(addr) | read(addr + 1) << 8);
 }
 
-template <CPURevision C> u16
+template <CPUModel C> u16
 Peddle::readDasm(u16 addr) const
 {
     return readDasm(addr & addrMask<C>());
