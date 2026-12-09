@@ -19,4 +19,5 @@ endif()
 
 add_test(NAME RandomPerfect6502 COMMAND randomperfect6502 --programs 20)
 add_test(NAME RandomPerfect6502IRQ COMMAND randomperfect6502 --programs 20 --irq)
-set_tests_properties(RandomPerfect6502 RandomPerfect6502IRQ PROPERTIES LABELS random)
+add_test(NAME RandomPerfect6502NMI COMMAND randomperfect6502 --programs 20 --irq --nmi)
+set_tests_properties(RandomPerfect6502 RandomPerfect6502IRQ RandomPerfect6502NMI PROPERTIES LABELS random)

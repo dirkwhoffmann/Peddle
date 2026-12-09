@@ -140,6 +140,12 @@ writeZeroPage<C>(reg.adl, reg.d); setN(reg.d & 0x80); setZ(reg.d == 0);
 #define POLL_INT_AGAIN doIrq |= (levelDetector.delayed() != 0 && !getI()); \
 doNmi |= (edgeDetector.delayed() != 0);
 
+/* The IRQ and BRK sequences clear a pending NMI while the vector is fetched.
+ * An NMI that occurs too late for hijacking is lost, unless the NMI line is
+ * still low when the vector has been fetched.
+ */
+#define RECHECK_NMI edgeDetector.clear(); if (nmiLine) edgeDetector.write(1);
+
 // Misc
 
 #define ADD_INDEX_X reg.ovl = ((int)reg.adl + (int)reg.x > 0xFF); reg.adl += reg.x;
@@ -373,7 +379,6 @@ Peddle::execute()
 
                     nmiWillTrigger();
                     IDLE_FETCH
-                    edgeDetector.clear();
                     next = nmi_2;
                     doNmi = false;
                     doIrq = false; // NMI wins
@@ -425,20 +430,20 @@ Peddle::execute()
         case irq_4:
             
             PUSH_PCL
-            // Check for interrupt hijacking
-            // If there is a positive edge on the NMI line ...
-            if (edgeDetector.current()) {
-                
-                // ... jump to the NMI vector instead of the IRQ vector.
-                edgeDetector.clear();
-                next = nmi_5;
-                return;
-            }
             CONTINUE
             
         case irq_5:
             
             write<C>(0x100+(reg.sp--), getPWithClearedB());
+
+            // Check for interrupt hijacking
+            // If there is a positive edge on the NMI line ...
+            if (edgeDetector.current()) {
+
+                // ... jump to the NMI vector instead of the IRQ vector.
+                next = nmi_6;
+                return;
+            }
             CONTINUE
             
         case irq_6:
@@ -452,6 +457,7 @@ Peddle::execute()
             
             READ_FROM(0xFFFF)
             SET_PCH(reg.d);
+            RECHECK_NMI
             irqDidTrigger();
             DONE
             
@@ -490,6 +496,11 @@ Peddle::execute()
 
             READ_FROM(0xFFFB)
             SET_PCH(reg.d);
+
+            /* The NMI latch is cleared while the vector is fetched. Hence,
+             * an NMI edge that occurs during the interrupt sequence gets lost.
+             */
+            edgeDetector.clear();
             nmiDidTrigger();
             DONE
 
@@ -1103,23 +1114,20 @@ Peddle::execute()
         case BRK_3:
 
             PUSH_PCL
+            CONTINUE
             
+        case BRK_4:
+            
+            PUSH_P
+
             // Check for interrupt hijacking
             // If there is a positive edge on the NMI line, ...
             if (edgeDetector.current()) {
 
                 // ... jump to the NMI vector instead of the IRQ vector.
-                edgeDetector.clear();
-                next = BRK_nmi_4;
+                next = BRK_nmi_5;
                 return;
-                
-            } else {
-                CONTINUE
             }
-            
-        case BRK_4:
-            
-            PUSH_P
             CONTINUE
             
         case BRK_5:
@@ -1133,13 +1141,14 @@ Peddle::execute()
             
             READ_FROM(0xFFFF);
             SET_PCH(reg.d);
+            RECHECK_NMI
             POLL_INT
             doNmi = false; // Only the level detector is polled here. This is
             // the reason why only IRQs can be triggered right
             // after a BRK command, but not NMIs.
             DONE
             
-        case BRK_nmi_4:
+        case BRK_nmi_4: // Unused (kept to preserve the enum values)
             
             PUSH_P
             CONTINUE
@@ -1155,6 +1164,7 @@ Peddle::execute()
             
             READ_FROM(0xFFFB);
             SET_PCH(reg.d);
+            edgeDetector.clear();
             POLL_INT
             DONE
 

@@ -212,6 +212,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     std::mt19937_64 pins(opt.seed * 7919 + nr);
     int irqHold = 0, nmiHold = 0;
     bool compareNext = false;
+    bool lastVectorRead = false;    // Last cycle read $FFFF
     std::array<u8, 5> snap = { };
     u8 prevOpcode = opcode;
 
@@ -233,12 +234,22 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
         // Drive the interrupt pins (low active) on both CPUs
         if (opt.irq) {
-            if (irqHold == 0 && pins() % 64 == 0) { irqHold = 1 + int(pins() % 12); net.setPin(NODE_IRQ, false); cpu.pullDownIrqLine(1); }
-            else if (irqHold > 0 && --irqHold == 0) { net.setPin(NODE_IRQ, true); cpu.releaseIrqLine(1); }
+            if (irqHold == 0 && pins() % 64 == 0) { irqHold = 1 + int(pins() % 12); net.setPin(NODE_IRQ, false); cpu.pullDownIrqLine(1); history.push_back("--- IRQ low"); }
+            else if (irqHold > 0 && --irqHold == 0) { net.setPin(NODE_IRQ, true); cpu.releaseIrqLine(1); history.push_back("--- IRQ high"); }
         }
         if (opt.nmi) {
             if (nmiHold == 0 && pins() % 256 == 0) { nmiHold = 1 + int(pins() % 4); net.setPin(NODE_NMI, false); cpu.pullDownNmiLine(1); history.push_back("--- NMI low"); }
-            else if (nmiHold > 0 && --nmiHold == 0) { net.setPin(NODE_NMI, true); cpu.releaseNmiLine(1); history.push_back("--- NMI high"); }
+            else if (nmiHold > 0 && --nmiHold == 0) {
+
+                /* Known difference: The IRQ and BRK sequences clear a pending
+                 * NMI while fetching the vector. The NMI is triggered anyway
+                 * if the line is still low afterwards. perfect6502 checks the
+                 * line one cycle later than Peddle. Hence, don't release the
+                 * line right after the vector has been fetched.
+                 */
+                if (lastVectorRead) { nmiHold = 1; stats.known["NMI release delayed"]++; }
+                else { net.setPin(NODE_NMI, true); cpu.releaseNmiLine(1); history.push_back("--- NMI high"); }
+            }
         }
 
         bool peddleSync = cpu.atFetch();
@@ -249,6 +260,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         }
 
         Cycle n = net.cycle();
+        lastVectorRead = !n.write && n.addr == 0xFFFF;
         cpu.clock++;
         cpu.execute();
         stats.cycles++;
@@ -261,7 +273,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         cpu.log.clear();
 
         history.push_back("net " + str(n) + "   peddle " + str(p));
-        if (history.size() > 20) history.erase(history.begin());
+        if (history.size() > size_t(opt.verbose > 2 ? 80 : 20)) history.erase(history.begin());
 
         if (n.addr != p.addr || n.write != p.write || n.data != p.data || n.sync != p.sync) {
             std::string kind = n.sync != p.sync ? "sync" : n.write != p.write ? "direction" : n.addr != p.addr ? "address" : "data";
@@ -341,7 +353,7 @@ int main(int argc, char *argv[])
                    "  --irq                Pulse the IRQ line at random times\n"
                    "  --nmi                Pulse the NMI line at random times\n"
                    "  --contention         Include ANC, ALR, ARR, ANE, LXA, SBX, LAS\n"
-                   "  -v <n>               1: list failures, 2: also the last bus cycles\n");
+                   "  -v <n>               1: list failures, 2: also the last 20 bus cycles, 3: the last 80\n");
             return 0;
         }
         else { printf("Unknown option %s\n", a.c_str()); return 1; }

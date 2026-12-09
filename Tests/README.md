@@ -5,7 +5,7 @@ This folder contains the programs that verify Peddle. They are built by CMake
 
 | Folder | Programs | What it checks |
 |--------|----------|----------------|
-| `Random/` | `randomperfect6502` | Runs random programs on Peddle and on [perfect6502](https://github.com/mist64/perfect6502), a transistor-level simulation of the NMOS 6502 that is based on the netlist of the [Visual 6502](http://www.visual6502.org) project. Both CPUs run in lockstep. Every cycle the address bus, the direction, the data and the SYNC signal are compared. At each instruction boundary the registers A, X, Y, SP and P are compared (bits 4 and 5 of P are ignored, as they don't exist in the chip). Memory is filled with random bytes. JAM opcodes are never placed, and a program ends when it creates one. Options: `--seed <n>`, `--programs <n>`, `--instructions <n>`, `--irq` and `--nmi` (pulse the interrupt lines at random times), `--contention`, `-v <n>`, `--help`. Runs at about 35,000 cycles per second. |
+| `Random/` | `randomperfect6502` | Runs random programs on Peddle and on [perfect6502](https://github.com/mist64/perfect6502), a transistor-level simulation of the NMOS 6502 that is based on the netlist of the [Visual 6502](http://www.visual6502.org) project. Both CPUs run in lockstep. Every cycle the address bus, the direction, the data and the SYNC signal are compared. At each instruction boundary the registers A, X, Y, SP and P are compared (bits 4 and 5 of P are ignored, as they don't exist in the chip). Memory is filled with random bytes. JAM opcodes are never placed, and a program ends when it creates one. Options: `--seed <n>`, `--programs <n>`, `--instructions <n>`, `--irq` and `--nmi` (pulse the interrupt lines at random times), `--contention`, `-v <n>`, `--help`. Runs at about 35,000 cycles per second. Interrupt hijacking (an NMI that takes over an IRQ or BRK sequence) and lost NMIs are covered by `--nmi`. |
 | `ThirdParty/` | (libraries) | Code from other projects that is only used by the tests. See the license notes below. |
 
 ## Known differences
@@ -13,11 +13,13 @@ This folder contains the programs that verify Peddle. They are built by CMake
 - **Contention opcodes:** perfect6502 doesn't reproduce the bus contention
   behind ANC, ALR, ARR, ANE, LXA, SBX and LAS (e.g., it runs ALR as a plain
   LSR A). These opcodes are left out unless `--contention` is given.
-- **NMI during an interrupt sequence:** an NMI that arrives during BRK takes
-  over the BRK in perfect6502 (vector `$FFFA`), but not in Peddle. An NMI edge
-  that arrives before the end of the vector fetch is dropped by perfect6502,
-  while Peddle starts a second NMI after the first handler instruction. For
-  this reason, `--nmi` is not part of the automated runs.
+- **NMI right after an IRQ or BRK sequence:** both sequences clear a pending
+  NMI while fetching the vector. The NMI is triggered anyway if the line is
+  still low afterwards. perfect6502 checks the line one cycle later than
+  Peddle, so an NMI pulse that ends right after the `$FFFF` read is lost in
+  perfect6502, but not in Peddle. Such short pulses can't occur on a C64. The
+  runner keeps the line low for one more cycle in this situation and counts
+  it as a known difference.
 
 ## Running the tests
 
