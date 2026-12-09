@@ -83,7 +83,6 @@ public:
     void cpuDidJam() override { jammed = true; }
 
     bool atFetch() const { return inFetchPhase(); }
-    void forceFetch() { next = fetch; }
 };
 
 //
@@ -170,20 +169,13 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         memory[i] = b;
     }
 
-    // Start the netlist (reset sequence) and run it up to the first opcode fetch
+    /* Reset both CPUs. The netlist has released the RESET line. It runs one
+     * more cycle of the undefined activity it shows while RESET is low, and
+     * starts the reset sequence afterwards. Peddle's registers are set to the
+     * netlist's power-up values, which differ from the cleared state.
+     */
     net.init();
-    Cycle first;
-    bool vector = false;
-    for (int i = 0; i < 32; i++) {
-
-        first = net.cycle();
-        if (vector && first.sync) break;
-        if (first.addr == 0xFFFD) vector = true;    // SYNC is meaningless before
-        first.sync = false;
-    }
-    if (!first.sync) { printf("Program %d: no SYNC after reset\n", nr); net.destroy(); return 1; }
-
-    // Copy the state into Peddle
+    net.cycle();
     cpu.setModel(CPURevision::MOS_6502);
     memcpy(cpu.ram, memory, sizeof(cpu.ram));
     cpu.reset();
@@ -191,24 +183,15 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     cpu.reg.x = readX(net.state);
     cpu.reg.y = readY(net.state);
     cpu.reg.sp = readSP(net.state);
-    cpu.setP(readP(net.state));
-    cpu.reg.pc = cpu.reg.pc0 = first.addr;
-    cpu.forceFetch();
+    cpu.setP(readP(net.state) | 0x30);  // Bits 4 and 5 don't exist in the chip
     cpu.jammed = false;
     cpu.log.clear();
 
-    // Execute the first cycle (the opcode fetch the netlist has already done)
-    cpu.clock++;
-    cpu.execute();
-    if (cpu.log.size() != 1 || cpu.log[0].addr != first.addr || cpu.log[0].write) {
-        printf("Program %d: initial fetch differs\n", nr); net.destroy(); return 1;
-    }
-    cpu.log.clear();
-
     std::vector<std::string> history;
+    bool booting = true;            // Reset sequence in progress
     int instr = 0;
-    u8 opcode = memory[first.addr];
-    u16 instrAddr = first.addr;
+    u8 opcode = 0;
+    u16 instrAddr = 0;
     std::mt19937_64 pins(opt.seed * 7919 + nr);
     int irqHold = 0, nmiHold = 0;
     bool compareNext = false;
@@ -233,11 +216,11 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     for (long cyc = 0; instr < opt.instructions; cyc++) {
 
         // Drive the interrupt pins (low active) on both CPUs
-        if (opt.irq) {
+        if (opt.irq && !booting) {
             if (irqHold == 0 && pins() % 64 == 0) { irqHold = 1 + int(pins() % 12); net.setPin(NODE_IRQ, false); cpu.pullDownIrqLine(1); history.push_back("--- IRQ low"); }
             else if (irqHold > 0 && --irqHold == 0) { net.setPin(NODE_IRQ, true); cpu.releaseIrqLine(1); history.push_back("--- IRQ high"); }
         }
-        if (opt.nmi) {
+        if (opt.nmi && !booting) {
             if (nmiHold == 0 && pins() % 256 == 0) { nmiHold = 1 + int(pins() % 4); net.setPin(NODE_NMI, false); cpu.pullDownNmiLine(1); history.push_back("--- NMI low"); }
             else if (nmiHold > 0 && --nmiHold == 0) {
 
@@ -253,6 +236,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         }
 
         bool peddleSync = cpu.atFetch();
+        if (peddleSync) booting = false;
 
         // Peddle's registers at the instruction boundary
         if (peddleSync) {
@@ -260,6 +244,19 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         }
 
         Cycle n = net.cycle();
+
+        if (booting) {
+
+            /* The netlist's PC at the beginning of the reset sequence stems
+             * from the undefined activity while RESET was low. Start Peddle
+             * at the same address. Furthermore, the netlist signals SYNC in
+             * the first cycle (an opcode fetch of the injected BRK), which
+             * Peddle does not.
+             */
+            if (cyc == 0) cpu.reg.pc = cpu.reg.pc0 = n.addr;
+            n.sync = false;
+        }
+
         lastVectorRead = !n.write && n.addr == 0xFFFF;
         cpu.clock++;
         cpu.execute();

@@ -343,9 +343,15 @@ Peddle::reset()
 
     reg = { };
     reg.pport.data = 0xFF;
-    reg.pc = reg.pc0 = readResetVector();
     setB(1);
     setI(1);
+
+    /* Run the reset sequence. The CPU executes it in the next 7 cycles. It
+     * reads the reset vector from memory and starts the first instruction
+     * in the cycle after. The registers can be changed in the meantime to
+     * emulate a CPU whose power-up state differs from the cleared state.
+     */
+    next = res_1;
 
     debugger.reset();
 }
@@ -461,6 +467,40 @@ Peddle::execute()
             irqDidTrigger();
             DONE
             
+            //
+            // Reset sequence
+            //
+            // The sequence equals an IRQ sequence with the writes turned into
+            // reads: Two dummy reads from the PC, three stack accesses (the
+            // stack pointer decreases by 3) and two vector reads.
+            //
+
+        case res_1: case res_2:
+
+            IDLE_READ_IMPLIED
+            CONTINUE
+
+        case res_3: case res_4: case res_5:
+
+            IDLE_PULL
+            reg.sp--;
+            CONTINUE
+
+        case res_6:
+
+            READ_FROM(0xFFFC)
+            SET_PCL(reg.d);
+            setI(1);
+            CONTINUE
+
+        case res_7:
+
+            READ_FROM(0xFFFD)
+            SET_PCH(reg.d);
+            reg.pc0 = reg.pc;
+            next = fetch;
+            return;
+
             //
             // NMI handling
             //

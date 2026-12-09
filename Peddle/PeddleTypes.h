@@ -388,7 +388,10 @@ enum MicroInstruction {
     SRE_ind_x, SRE_ind_x_2, SRE_ind_x_3, SRE_ind_x_4, SRE_ind_x_5, SRE_ind_x_6, SRE_ind_x_7,
     SRE_ind_y, SRE_ind_y_2, SRE_ind_y_3, SRE_ind_y_4, SRE_ind_y_5, SRE_ind_y_6, SRE_ind_y_7,
 
-    TAS_abs_y, TAS_abs_y_2, TAS_abs_y_3, TAS_abs_y_4
+    TAS_abs_y, TAS_abs_y_2, TAS_abs_y_3, TAS_abs_y_4,
+
+    // Reset sequence (appended to keep the values of the other entries)
+    res_1, res_2, res_3, res_4, res_5, res_6, res_7
 };
 
 namespace Async {

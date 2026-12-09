@@ -249,7 +249,10 @@ public:
 
 public:
 
-    // Performs a hard reset (power up)
+    /* Performs a hard reset (power up). The registers are cleared and the
+     * reset sequence is started. It takes 7 cycles, reads the reset vector
+     * and leaves the stack pointer at $FD.
+     */
     void reset();
     template <CPURevision C> void reset();
 
