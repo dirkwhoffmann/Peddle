@@ -13,6 +13,7 @@ set(CMAKE_CXX_EXTENSIONS False)
 
 # Add sub directories
 add_subdirectory(Peddle)
+add_subdirectory(Tests)
 
 # Add the executable
 add_executable(main main.cpp)

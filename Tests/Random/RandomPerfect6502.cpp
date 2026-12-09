@@ -1,0 +1,380 @@
+// -----------------------------------------------------------------------------
+// This file is part of Peddle - A MOS 65xx CPU emulator
+//
+// Copyright (C) Dirk W. Hoffmann. www.dirkwhoffmann.de
+// Published under the terms of the MIT License
+// -----------------------------------------------------------------------------
+
+// Randomized test: Peddle vs. perfect6502 (transistor-level simulation of the
+// NMOS 6502). Runs random programs on both CPUs in lockstep and compares every
+// bus cycle (address, direction, data, SYNC) and, at each instruction
+// boundary, the registers.
+//
+// NOTE: The executable links the perfect6502 netlist, which is licensed under
+// CC BY-NC-SA 3.0 (see Tests/README.md). This file itself is MIT licensed.
+
+#include "Peddle.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <random>
+#include <string>
+#include <vector>
+#include <map>
+#include <array>
+
+extern "C" {
+void *initAndResetChip(void);
+void destroyChip(void *state);
+void step(void *state);
+unsigned short readPC(void *state);
+unsigned char readA(void *state);
+unsigned char readX(void *state);
+unsigned char readY(void *state);
+unsigned char readSP(void *state);
+unsigned char readP(void *state);
+unsigned int readRW(void *state);
+unsigned short readAddressBus(void *state);
+unsigned char readDataBus(void *state);
+void setNode(void *state, unsigned short nn, unsigned char s);
+unsigned char isNodeHigh(void *state, unsigned short nn);
+void recalcNodeList(void *state);
+extern unsigned char memory[65536];
+}
+
+using namespace peddle;
+
+// Node numbers from netlist_6502.h
+static constexpr unsigned short NODE_IRQ  = 103;
+static constexpr unsigned short NODE_NMI  = 1297;
+static constexpr unsigned short NODE_RDY  = 89;
+static constexpr unsigned short NODE_SYNC = 539;
+
+struct Cycle {
+
+    u16 addr = 0;
+    u8 data = 0;
+    bool write = false;
+    bool sync = false;
+};
+
+static std::string str(const Cycle &c)
+{
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%s %04X %02X%s", c.write ? "W" : "R", c.addr, c.data, c.sync ? " SYNC" : "");
+    return buf;
+}
+
+//
+// Peddle side
+//
+
+class TestCPU : public Peddle {
+
+public:
+
+    u8 ram[65536] = { };
+    std::vector<Cycle> log;
+    bool jammed = false;
+
+    u8 read(u16 addr) override { log.push_back({ addr, ram[addr], false }); return ram[addr]; }
+    void write(u16 addr, u8 val) override { ram[addr] = val; log.push_back({ addr, val, true }); }
+    u8 readDasm(u16 addr) const override { return ram[addr]; }
+    void cpuDidJam() override { jammed = true; }
+
+    bool atFetch() const { return inFetchPhase(); }
+    void forceFetch() { next = fetch; }
+};
+
+//
+// Netlist side
+//
+
+struct Netlist {
+
+    void *state = nullptr;
+
+    void init() { state = initAndResetChip(); }
+    void destroy() { if (state) destroyChip(state); state = nullptr; }
+
+    // Executes one full clock cycle (phi1, then phi2 with the memory access)
+    Cycle cycle() {
+
+        Cycle c;
+        step(state);                        // phi1
+        c.sync = isNodeHigh(state, NODE_SYNC);
+        step(state);                        // phi2 (memory access)
+        c.addr = readAddressBus(state);
+        c.write = !readRW(state);
+        c.data = memory[c.addr];
+        return c;
+    }
+
+    void setPin(unsigned short node, bool high) { setNode(state, node, high); recalcNodeList(state); }
+};
+
+//
+// Test driver
+//
+
+struct Options {
+
+    u64 seed = 1;
+    int programs = 100;
+    int instructions = 1000;
+    bool contention = false;    // Include the opcodes perfect6502 gets wrong
+    bool irq = false;           // Random IRQ pulses
+    bool nmi = false;           // Random NMI pulses
+    int verbose = 0;
+};
+
+/* Undocumented opcodes whose result stems from bus contention on the real
+ * chip. perfect6502 does not reproduce the contention (e.g., ALR acts like
+ * LSR A), so it can't serve as a reference for them.
+ */
+static bool isContention(u8 op)
+{
+    switch (op) {
+        case 0x0B: case 0x2B: case 0x4B: case 0x6B: case 0x8B: case 0xAB: case 0xCB:
+        case 0xBB:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static bool isJam(u8 op)
+{
+    return (op & 0x0F) == 0x02 && op != 0x82 && op != 0xA2 && op != 0xC2 && op != 0xE2;
+}
+
+struct Stats {
+
+    long programs = 0, passed = 0, cycles = 0, instructions = 0;
+    std::map<int, long> failOpcode;       // Opcode of the instruction that failed first
+    std::map<std::string, long> failKind;
+    std::map<std::string, long> known;    // Tolerated known differences
+    long executed[256] = { };             // Compared instructions per opcode
+};
+
+static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &stats)
+{
+    static TestCPU cpu;
+    Netlist net;
+
+    // Random memory without JAM opcodes (and without the contention opcodes)
+    for (int i = 0; i < 65536; i++) {
+
+        u8 b;
+        do { b = u8(rng()); } while (isJam(b) || (!opt.contention && isContention(b)));
+        memory[i] = b;
+    }
+
+    // Start the netlist (reset sequence) and run it up to the first opcode fetch
+    net.init();
+    Cycle first;
+    bool vector = false;
+    for (int i = 0; i < 32; i++) {
+
+        first = net.cycle();
+        if (vector && first.sync) break;
+        if (first.addr == 0xFFFD) vector = true;    // SYNC is meaningless before
+        first.sync = false;
+    }
+    if (!first.sync) { printf("Program %d: no SYNC after reset\n", nr); net.destroy(); return 1; }
+
+    // Copy the state into Peddle
+    cpu.setModel(CPURevision::MOS_6502);
+    memcpy(cpu.ram, memory, sizeof(cpu.ram));
+    cpu.reset();
+    cpu.reg.a = readA(net.state);
+    cpu.reg.x = readX(net.state);
+    cpu.reg.y = readY(net.state);
+    cpu.reg.sp = readSP(net.state);
+    cpu.setP(readP(net.state));
+    cpu.reg.pc = cpu.reg.pc0 = first.addr;
+    cpu.forceFetch();
+    cpu.jammed = false;
+    cpu.log.clear();
+
+    // Execute the first cycle (the opcode fetch the netlist has already done)
+    cpu.clock++;
+    cpu.execute();
+    if (cpu.log.size() != 1 || cpu.log[0].addr != first.addr || cpu.log[0].write) {
+        printf("Program %d: initial fetch differs\n", nr); net.destroy(); return 1;
+    }
+    cpu.log.clear();
+
+    std::vector<std::string> history;
+    int instr = 0;
+    u8 opcode = memory[first.addr];
+    u16 instrAddr = first.addr;
+    std::mt19937_64 pins(opt.seed * 7919 + nr);
+    int irqHold = 0, nmiHold = 0;
+    bool compareNext = false;
+    std::array<u8, 5> snap = { };
+    u8 prevOpcode = opcode;
+
+    auto fail = [&](const std::string &kind, const std::string &msg) {
+
+        stats.failKind[kind]++;
+        stats.failOpcode[opcode]++;
+        if (opt.verbose) {
+
+            printf("Program %d, instruction %d ($%04X: opcode %02X, start A=%02X X=%02X Y=%02X S=%02X P=%02X): %s\n",
+                   nr, instr, instrAddr, opcode, snap[0], snap[1], snap[2], snap[3], snap[4], msg.c_str());
+            if (opt.verbose > 1) for (auto &h : history) printf("    %s\n", h.c_str());
+        }
+        net.destroy();
+        return 1;
+    };
+
+    for (long cyc = 0; instr < opt.instructions; cyc++) {
+
+        // Drive the interrupt pins (low active) on both CPUs
+        if (opt.irq) {
+            if (irqHold == 0 && pins() % 64 == 0) { irqHold = 1 + int(pins() % 12); net.setPin(NODE_IRQ, false); cpu.pullDownIrqLine(1); }
+            else if (irqHold > 0 && --irqHold == 0) { net.setPin(NODE_IRQ, true); cpu.releaseIrqLine(1); }
+        }
+        if (opt.nmi) {
+            if (nmiHold == 0 && pins() % 256 == 0) { nmiHold = 1 + int(pins() % 4); net.setPin(NODE_NMI, false); cpu.pullDownNmiLine(1); history.push_back("--- NMI low"); }
+            else if (nmiHold > 0 && --nmiHold == 0) { net.setPin(NODE_NMI, true); cpu.releaseNmiLine(1); history.push_back("--- NMI high"); }
+        }
+
+        bool peddleSync = cpu.atFetch();
+
+        // Peddle's registers at the instruction boundary
+        if (peddleSync) {
+            snap = { cpu.reg.a, cpu.reg.x, cpu.reg.y, cpu.reg.sp, u8(cpu.getP() & 0xCF) };
+        }
+
+        Cycle n = net.cycle();
+        cpu.clock++;
+        cpu.execute();
+        stats.cycles++;
+
+        // Known Peddle bug: PLA omits the dummy stack read in its third cycle
+        if (cpu.log.empty() && opcode == 0x68 && !n.write && (n.addr >> 8) == 0x01) {
+            stats.known["PLA dummy read"]++;
+            cpu.log.push_back(n);
+        }
+
+        if (cpu.log.size() != 1) {
+            return fail("bus count", "Peddle performed " + std::to_string(cpu.log.size()) + " bus accesses in one cycle");
+        }
+        Cycle p = cpu.log[0];
+        p.sync = peddleSync;
+        cpu.log.clear();
+
+        history.push_back("net " + str(n) + "   peddle " + str(p));
+        if (history.size() > 20) history.erase(history.begin());
+
+        if (n.addr != p.addr || n.write != p.write || n.data != p.data || n.sync != p.sync) {
+            std::string kind = n.sync != p.sync ? "sync" : n.write != p.write ? "direction" : n.addr != p.addr ? "address" : "data";
+            return fail(kind, "bus differs: net " + str(n) + ", peddle " + str(p));
+        }
+
+        if (compareNext) {
+
+            /* Compare the registers. The 6502 writes the result of an
+             * instruction back while it fetches the next opcode. Hence, the
+             * netlist is compared one cycle after the opcode fetch, with
+             * Peddle's registers taken right before the fetch.
+             */
+            compareNext = false;
+            u8 na = readA(net.state), nx = readX(net.state), ny = readY(net.state);
+            u8 ns = readSP(net.state), np = readP(net.state) & 0xCF;
+            u8 pa = snap[0], px = snap[1], py = snap[2], ps = snap[3], pp = snap[4];
+
+            if (na != pa || nx != px || ny != py || ns != ps || np != pp) {
+
+                char buf[160];
+                snprintf(buf, sizeof(buf), "registers differ: net A=%02X X=%02X Y=%02X S=%02X P=%02X, peddle A=%02X X=%02X Y=%02X S=%02X P=%02X",
+                         na, nx, ny, ns, np, pa, px, py, ps, pp);
+                opcode = prevOpcode;
+                return fail("registers", buf);
+            }
+
+        }
+
+        if (n.sync && (isJam(memory[n.addr]) || (!opt.contention && isContention(memory[n.addr])))) {
+
+            // The program has created an opcode that is not compared
+            stats.known[isJam(memory[n.addr]) ? "ended at JAM" : "ended at contention opcode"]++;
+            net.destroy();
+            return 0;
+        }
+
+        if (n.sync) {
+
+            compareNext = true;
+            stats.executed[memory[n.addr]]++;
+            instr++;
+            stats.instructions++;
+            prevOpcode = opcode;
+            opcode = memory[n.addr];
+            instrAddr = n.addr;
+        }
+
+        if (cpu.jammed) return fail("jam", "Peddle has jammed");
+    }
+
+    net.destroy();
+    return 0;
+}
+
+int main(int argc, char *argv[])
+{
+    Options opt;
+
+    for (int i = 1; i < argc; i++) {
+
+        std::string a = argv[i];
+        auto next = [&]() { return i + 1 < argc ? atol(argv[++i]) : 0; };
+
+        if (a == "--seed") opt.seed = next();
+        else if (a == "--programs") opt.programs = int(next());
+        else if (a == "--instructions") opt.instructions = int(next());
+        else if (a == "--contention") opt.contention = true;
+        else if (a == "--irq") opt.irq = true;
+        else if (a == "--nmi") opt.nmi = true;
+        else if (a == "-v") opt.verbose = int(next());
+        else if (a == "--help") {
+            printf("Usage: randomperfect6502 [options]\n"
+                   "  --seed <n>           Random seed (default 1)\n"
+                   "  --programs <n>       Number of random programs (default 100)\n"
+                   "  --instructions <n>   Instructions per program (default 1000)\n"
+                   "  --irq                Pulse the IRQ line at random times\n"
+                   "  --nmi                Pulse the NMI line at random times\n"
+                   "  --contention         Include ANC, ALR, ARR, ANE, LXA, SBX, LAS\n"
+                   "  -v <n>               1: list failures, 2: also the last bus cycles\n");
+            return 0;
+        }
+        else { printf("Unknown option %s\n", a.c_str()); return 1; }
+    }
+
+    std::mt19937_64 rng(opt.seed);
+    Stats stats;
+
+    for (int p = 0; p < opt.programs; p++) {
+
+        stats.programs++;
+        if (runProgram(opt, p, rng, stats) == 0) stats.passed++;
+    }
+
+    printf("\n%ld of %ld programs passed (%ld instructions, %ld cycles compared)\n",
+           stats.passed, stats.programs, stats.instructions, stats.cycles);
+    for (auto &[k, v] : stats.failKind) printf("  %-12s %ld\n", k.c_str(), v);
+    for (auto &[k, v] : stats.known) printf("  known: %s (%ld times)\n", k.c_str(), v);
+    int covered = 0; long minimum = -1; int minOp = 0;
+    for (int i = 0; i < 256; i++) {
+        if (stats.executed[i]) { covered++; if (minimum < 0 || stats.executed[i] < minimum) { minimum = stats.executed[i]; minOp = i; } }
+    }
+    printf("Opcodes covered: %d (rarest: %02X with %ld instructions)\n", covered, minOp, minimum);
+    if (!stats.failOpcode.empty()) {
+        printf("First failing opcode:");
+        for (auto &[k, v] : stats.failOpcode) printf(" %02X:%ld", k, v);
+        printf("\n");
+    }
+    return stats.passed == stats.programs ? 0 : 1;
+}
