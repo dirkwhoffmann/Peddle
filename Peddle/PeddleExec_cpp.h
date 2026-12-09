@@ -383,7 +383,7 @@ Peddle::execute()
                 // Check interrupt lines
                 if (unlikely(doNmi)) {
 
-                    nmiWillTrigger();
+                    willInterrupt(IntSource::NMI);
                     IDLE_FETCH
                     next = nmi_2;
                     doNmi = false;
@@ -392,7 +392,7 @@ Peddle::execute()
 
                 } else if (unlikely(doIrq)) {
 
-                    irqWillTrigger();
+                    willInterrupt(IntSource::IRQ);
                     IDLE_FETCH
                     next = irq_2;
                     doIrq = false;
@@ -411,7 +411,7 @@ Peddle::execute()
             
         case JAM:
 
-            cpuDidJam();
+            didHaltCPU();
             CONTINUE
 
         case JAM_2:
@@ -464,7 +464,7 @@ Peddle::execute()
             READ_FROM(0xFFFF)
             SET_PCH(reg.d);
             RECHECK_NMI
-            irqDidTrigger();
+            didJumpToVector(0xFFFE, reg.pc);
             DONE
             
             //
@@ -542,7 +542,7 @@ Peddle::execute()
              * an NMI edge that occurs during the interrupt sequence gets lost.
              */
             edgeDetector.clear();
-            nmiDidTrigger();
+            didJumpToVector(0xFFFA, reg.pc);
             DONE
 
             //
@@ -3240,12 +3240,19 @@ Peddle::done() {
         if (flags & CPU_LOG_INSTRUCTION) {
 
             debugger.logInstruction();
-            instructionLogged();
+            didLogInstruction();
         }
 
-        if ((flags & CPU_CHECK_BP) && debugger.breakpointMatches(reg.pc)) {
+        if (flags & CPU_CHECK_BP) {
 
-            breakpointReached(reg.pc);
+            if (debugger.softstopMatches(reg.pc)) {
+
+                didReachSoftstop(reg.pc);
+
+            } else if (debugger.breakpointMatches(reg.pc)) {
+
+                didReachBreakpoint(reg.pc);
+            }
         }
     }
 

@@ -33,6 +33,20 @@
  */
 #define PEDDLE_ENABLE_WATCHPOINTS true
 
+/* Virtual interface
+ *
+ * The CPU calls functions of the application to access memory and to report
+ * events (see PeddleInterface.h). When this option is enabled, these functions
+ * are virtual and the application overrides them in a subclass. When disabled,
+ * they are ordinary member functions that the application has to define. This
+ * avoids the cost of virtual function calls.
+ *
+ * Enable to adhere to the standard OOP paradigm, disable to gain speed.
+ */
+#ifndef PEDDLE_VIRTUAL_API
+#define PEDDLE_VIRTUAL_API true
+#endif
+
 /* Memory API
  *
  * Peddle offers two interfaces to interact with the connected memory. The

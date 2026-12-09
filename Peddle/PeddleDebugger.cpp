@@ -213,31 +213,37 @@ Debugger::reset()
 }
 
 void
-Debugger::setSoftStop(u64 addr)
+Debugger::stepInto()
 {
-    softStop = addr;
+    softStop = UINT64_MAX;
     breakpoints.setNeedsCheck(true);
 }
 
 void
-Debugger::setSoftStopAtNextInstr()
+Debugger::stepOver()
 {
-    setSoftStop(cpu.getAddressOfNextInstruction());
+    softStop = cpu.getAddressOfNextInstruction();
+    breakpoints.setNeedsCheck(true);
 }
 
 bool
-Debugger::breakpointMatches(u32 addr)
+Debugger::softstopMatches(u32 addr)
 {
-    // Check if a soft breakpoint has been reached
     if (addr == softStop || softStop == UINT64_MAX) {
 
-        // Soft breakpoints are deleted when reached
+        // Soft stops are deleted when reached
         softStop = UINT64_MAX - 1;
         breakpoints.setNeedsCheck(breakpoints.elements() != 0);
 
         return true;
     }
 
+    return false;
+}
+
+bool
+Debugger::breakpointMatches(u32 addr)
+{
     if (!breakpoints.eval(addr)) return false;
 
     breakpointPC = cpu.reg.pc;
@@ -383,7 +389,7 @@ void
 Debugger::jump(u16 addr)
 {
     cpu.jump(addr);
-    cpu.jumpedTo(addr);
+    cpu.didChangePC(addr);
 }
 
 }

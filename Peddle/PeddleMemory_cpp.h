@@ -8,7 +8,7 @@
 #define CHECK_WATCHPOINT \
 if constexpr (PEDDLE_ENABLE_WATCHPOINTS) { \
 if ((flags & CPU_CHECK_WP) && debugger.watchpointMatches(addr)) { \
-watchpointReached(addr); \
+didReachWatchpoint(addr); \
 }}
 
 #if PEDDLE_SIMPLE_MEMORY_API == true
@@ -115,33 +115,11 @@ Peddle::writeStack(u8 addr, u8 val)
     write(u16(addr) + 0x100, val);
 }
 
-/*
-template <CPUModel C> u16
-Peddle::readResetVector()
-{
-    u16 addr = 0xFFFC & addrMask<C>();
-    return u16(read<C>(addr) | read<C>(addr + 1) << 8);
-}
-*/
-
 #endif
-
-u16
-Peddle::readResetVector()
-{
-    u16 addr = 0xFFFC & addrMask();
-    return u16(read(addr) | read(addr + 1) << 8);
-}
 
 template <CPUModel C> u16
 Peddle::readDasm(u16 addr) const
 {
     return readDasm(addr & addrMask<C>());
-}
-
-u8
-Peddle::readPort() const
-{
-    return (reg.pport.data & reg.pport.direction) | (externalPortBits() & ~reg.pport.direction);
 }
 

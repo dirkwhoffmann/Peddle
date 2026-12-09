@@ -475,63 +475,15 @@ private:
 
     
     //
-    // Interfacing with the memory (low-level interface)
+    // Interfacing with the application (PeddleInterface.h)
     //
 
-protected:
-
-    virtual u8 read(u16 addr) { return 0; }
-    virtual void write(u16 addr, u8 val) { };
-    virtual u8 readDasm(u16 addr) const { return 0; }
-    virtual u16 readResetVector();
+#include "PeddleInterface.h"
 
 public:
 
     // Feeds the result of an asynchronous read operation into the CPU
     void concludeRead(u8 value);
-
-
-    //
-    // Accessing the processor port
-    //
-
-public:
-
-    // Reads from the port register or the port direction register
-    virtual u8 readPort() const;
-    virtual u8 readPortDir() const { return reg.pport.direction; }
-
-    // Writes into the port register or the port direction register
-    virtual void writePort(u8 val) { reg.pport.data = val; }
-    virtual void writePortDir(u8 val) { reg.pport.direction = val; }
-
-protected:
-    
-    // Data provider for the external port bits
-    virtual u8 externalPortBits() const { return 0; }
-
-    
-    //
-    // Delegation methods
-    //
-
-protected:
-
-    // State delegates
-    virtual void didResetCPU() { }
-    virtual void cpuDidJam() { }
-
-    // Exception delegates
-    virtual void irqWillTrigger() { }
-    virtual void irqDidTrigger() { }
-    virtual void nmiWillTrigger() { }
-    virtual void nmiDidTrigger() { }
-
-    // Debugger delegates
-    virtual void breakpointReached(u16 addr) const { }
-    virtual void watchpointReached(u16 addr) const { }
-    virtual void instructionLogged() const { }
-    virtual void jumpedTo(u16 addr) const { }
 
 
     //

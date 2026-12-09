@@ -179,11 +179,16 @@ public:
 
 public:
 
-    // Sets a soft breakpoint
-    void setSoftStop(u64 addr);
-    void setSoftStopAtNextInstr();
-    
-    // Returns true if a breakpoint hits at the provides address
+    // Stops the CPU before the next instruction
+    void stepInto();
+
+    // Stops the CPU before the instruction following the current one
+    void stepOver();
+
+    // Returns true if a soft stop hits at the provided address
+    bool softstopMatches(u32 addr);
+
+    // Returns true if a breakpoint hits at the provided address
     bool breakpointMatches(u32 addr);
 
     // Returns true if a watchpoint hits at the provides address

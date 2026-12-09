@@ -80,7 +80,7 @@ public:
     u8 read(u16 addr) override { log.push_back({ addr, ram[addr], false }); return ram[addr]; }
     void write(u16 addr, u8 val) override { ram[addr] = val; log.push_back({ addr, val, true }); }
     u8 readDasm(u16 addr) const override { return ram[addr]; }
-    void cpuDidJam() override { jammed = true; }
+    void didHaltCPU() override { jammed = true; }
 
     bool atFetch() const { return inFetchPhase(); }
 };

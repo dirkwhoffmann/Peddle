@@ -82,6 +82,13 @@ enum class CPUModel
 /// Former name of CPUModel (deprecated)
 using CPURevision = CPUModel;
 
+/// Interrupt source
+enum class IntSource
+{
+    IRQ,            ///< Interrupt request (IRQ line)
+    NMI             ///< Non-maskable interrupt (NMI line)
+};
+
 enum class AddrMode : long
 {
     ADDR_IMPLIED,
