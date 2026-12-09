@@ -10,8 +10,6 @@ This folder contains the programs that verify Peddle. They are built by CMake
 
 ## Known differences
 
-- **PLA:** Peddle omits the dummy stack read in the third cycle. The runner
-  tolerates this difference and counts it.
 - **Contention opcodes:** perfect6502 doesn't reproduce the bus contention
   behind ANC, ALR, ARR, ANE, LXA, SBX and LAS (e.g., it runs ALR as a plain
   LSR A). These opcodes are left out unless `--contention` is given.

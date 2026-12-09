@@ -253,12 +253,6 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         cpu.execute();
         stats.cycles++;
 
-        // Known Peddle bug: PLA omits the dummy stack read in its third cycle
-        if (cpu.log.empty() && opcode == 0x68 && !n.write && (n.addr >> 8) == 0x01) {
-            stats.known["PLA dummy read"]++;
-            cpu.log.push_back(n);
-        }
-
         if (cpu.log.size() != 1) {
             return fail("bus count", "Peddle performed " + std::to_string(cpu.log.size()) + " bus accesses in one cycle");
         }

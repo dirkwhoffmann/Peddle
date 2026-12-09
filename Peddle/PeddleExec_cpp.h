@@ -1951,6 +1951,7 @@ Peddle::execute()
             
         case PLA_2:
             
+            IDLE_PULL
             reg.sp++;
             CONTINUE
             
