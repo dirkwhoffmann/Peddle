@@ -408,12 +408,6 @@ enum MicroInstruction {
     JAM_3, JAM_4, JAM_5, res_nmi_6, res_nmi_7
 };
 
-namespace Async {
-
-enum ReadTarget { IDLE, IR, ADL, ADH, IDL, D, PCL, PCH, P, A };
-
-}
-
 
 //
 // Structures

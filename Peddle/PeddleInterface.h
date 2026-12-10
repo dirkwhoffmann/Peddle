@@ -179,8 +179,6 @@ PEDDLE_DELEGATE(void didLogInstruction(const RecordedInstruction &entry))
  * sequence, and jump().
  *
  * @note  Only called if the option PEDDLE_NOTIFY_PC is enabled.
- * @note  With PEDDLE_ASYNC_READS, the reported address is incomplete if the
- *        new PC depends on a read that hasn't been concluded yet.
  *
  * @param addr  The new program counter
  */

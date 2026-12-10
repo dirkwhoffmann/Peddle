@@ -98,22 +98,6 @@
 #define PEDDLE_SIMPLE_MEMORY_API true
 #endif
 
-/* Asynchronous read operations
- *
- * By default, when Peddle reads a value from memory, it invokes the read
- * function and immediately transfers the returned value to the proper location,
- * e.g., the instruction register or the data latch. In cases where the
- * surrounding environment cannot provide the correct value when the read
- * function is called, asynchronous reads can be enabled. In this case, Peddle
- * still calls the read function to inform the environment about the access but
- * discards the returned value. It is then the responsibility of the environment
- * to pass in the correct value by calling the concludeRead() function before
- * the next CPU cycle begins.
- */
-#ifndef PEDDLE_ASYNC_READS
-#define PEDDLE_ASYNC_READS false
-#endif
-
 /* Program counter notification
  *
  * When this option is enabled, the CPU calls didChangePC() whenever the

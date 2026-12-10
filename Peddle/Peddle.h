@@ -140,9 +140,6 @@ protected:
     // The next microinstruction to be executed
     MicroInstruction next;
 
-    // Pending read operation (used in PEDDLE_ASYNC_READS mode)
-    Async::ReadTarget pendingRead {};
-
 
     //
     // Registers
@@ -301,7 +298,6 @@ public:
         ar << clock;
 
         enumeration(next);
-        enumeration(pendingRead);
 
         ar
 
@@ -810,16 +806,6 @@ private:
     //
 
 #include "PeddleInterface.h"
-
-public:
-
-    /** @brief Feeds the result of an asynchronous read operation into the CPU
-     *
-     * Only used if PEDDLE_ASYNC_READS is enabled.
-     *
-     * @param value  The value read from memory
-     */
-    void concludeRead(u8 value);
 
 
     //
