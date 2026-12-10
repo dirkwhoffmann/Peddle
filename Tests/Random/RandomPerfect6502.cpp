@@ -47,7 +47,6 @@ using namespace peddle;
 // Node numbers from netlist_6502.h
 static constexpr unsigned short NODE_IRQ  = 103;
 static constexpr unsigned short NODE_NMI  = 1297;
-static constexpr unsigned short NODE_RDY  = 89;
 static constexpr unsigned short NODE_SYNC = 539;
 
 struct Cycle {
@@ -258,8 +257,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         }
 
         lastVectorRead = !n.write && n.addr == 0xFFFF;
-        cpu.clock++;
-        cpu.execute();
+        cpu.executeCycle();
         stats.cycles++;
 
         if (cpu.log.size() != 1) {

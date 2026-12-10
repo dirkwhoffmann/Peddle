@@ -79,8 +79,14 @@ public:
 
 public:
 
-    // Elapsed clock cycles since power up
+    /* Elapsed clock cycles since power up.
+     * The clock is advanced by executeCycle(). Use getClock() and setClock()
+     * to access it. Direct access is deprecated.
+     */
     i64 clock;
+
+    i64 getClock() const { return clock; }
+    void setClock(i64 val) { clock = val; }
 
 protected:
 
@@ -336,21 +342,49 @@ public:
     void reset();
     template <CPUModel C> void reset();
 
-    // Exexutes the CPU for a single cycle
-    void execute();
-    template <CPUModel C> void execute();
+    /* Executes a single clock cycle.
+     * The function advances the clock and runs one microinstruction. The
+     * clock is advanced first, so the microinstruction sees the number of the
+     * current cycle.
+     */
+    void executeCycle();
+    template <CPUModel C> void executeCycle();
 
-    // Executes the CPU for the specified number of cycles
-    void execute(int count);
-    template <CPUModel C> void execute(int count);
+    /* Runs the next microinstruction without advancing the clock.
+     * This is the low-level variant of executeCycle() for applications that
+     * advance the clock themselves, e.g., to update other components with the
+     * new cycle number before the CPU runs. The clock has to be advanced
+     * before the call.
+     */
+    void executeMicroInstruction();
+    template <CPUModel C> void executeMicroInstruction();
 
-    // Executes the CPU for a single instruction
-    void executeInstruction();
-    template <CPUModel C> void executeInstruction();
+    /* Executes a single instruction.
+     * The function runs the CPU up to the next fetch phase. If called in the
+     * middle of an instruction (or an interrupt or reset sequence), it
+     * completes the instruction or sequence.
+     *
+     * @return The number of cycles that have elapsed
+     */
+    i64 execute();
+    template <CPUModel C> i64 execute();
 
-    // Executes the CPU for the specified number of instructions
-    void executeInstruction(int count);
-    template <CPUModel C> void executeInstruction(int count);
+    /* Executes instructions for a given number of cycles.
+     * Since the CPU only stops at instruction boundaries, the number of
+     * cycles that actually elapse may exceed the budget by the duration of
+     * the last instruction.
+     *
+     * @return The number of cycles that have elapsed
+     */
+    i64 execute(i64 cycles);
+
+    /* Executes instructions until the clock reaches a specific value.
+     * Like execute(i64), the function may overshoot by the duration of the
+     * last instruction.
+     *
+     * @return The number of cycles that have elapsed
+     */
+    i64 executeUntil(i64 cycle);
 
     // Executes the CPU until the fetch phase is reached
     void finishInstruction();

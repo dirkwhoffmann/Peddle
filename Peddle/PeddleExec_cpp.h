@@ -357,14 +357,14 @@ Peddle::reset()
 }
 
 void
-Peddle::execute()
+Peddle::executeCycle()
 {
     switch (cpuModel) {
 
-        case CPUModel::MOS_6502: execute<CPUModel::MOS_6502>(); break;
-        case CPUModel::MOS_6507: execute<CPUModel::MOS_6507>(); break;
-        case CPUModel::MOS_6510: execute<CPUModel::MOS_6510>(); break;
-        case CPUModel::MOS_8502: execute<CPUModel::MOS_8502>(); break;
+        case CPUModel::MOS_6502: executeCycle<CPUModel::MOS_6502>(); break;
+        case CPUModel::MOS_6507: executeCycle<CPUModel::MOS_6507>(); break;
+        case CPUModel::MOS_6510: executeCycle<CPUModel::MOS_6510>(); break;
+        case CPUModel::MOS_8502: executeCycle<CPUModel::MOS_8502>(); break;
 
         default:
             fatalError;
@@ -372,7 +372,31 @@ Peddle::execute()
 }
 
 template <CPUModel C> void
-Peddle::execute()
+Peddle::executeCycle()
+{
+    // Advance the clock (the microcode sees the number of the current cycle)
+    clock++;
+
+    executeMicroInstruction<C>();
+}
+
+void
+Peddle::executeMicroInstruction()
+{
+    switch (cpuModel) {
+
+        case CPUModel::MOS_6502: executeMicroInstruction<CPUModel::MOS_6502>(); break;
+        case CPUModel::MOS_6507: executeMicroInstruction<CPUModel::MOS_6507>(); break;
+        case CPUModel::MOS_6510: executeMicroInstruction<CPUModel::MOS_6510>(); break;
+        case CPUModel::MOS_8502: executeMicroInstruction<CPUModel::MOS_8502>(); break;
+
+        default:
+            fatalError;
+    }
+}
+
+template <CPUModel C> void
+Peddle::executeMicroInstruction()
 {
     switch (next) {
             
@@ -3144,71 +3168,47 @@ Peddle::execute()
     }
 }
 
-void
-Peddle::execute(int count)
+i64
+Peddle::execute()
 {
     switch (cpuModel) {
 
-        case CPUModel::MOS_6502: execute<CPUModel::MOS_6502>(count); break;
-        case CPUModel::MOS_6507: execute<CPUModel::MOS_6507>(count); break;
-        case CPUModel::MOS_6510: execute<CPUModel::MOS_6510>(count); break;
-        case CPUModel::MOS_8502: execute<CPUModel::MOS_8502>(count); break;
+        case CPUModel::MOS_6502: return execute<CPUModel::MOS_6502>();
+        case CPUModel::MOS_6507: return execute<CPUModel::MOS_6507>();
+        case CPUModel::MOS_6510: return execute<CPUModel::MOS_6510>();
+        case CPUModel::MOS_8502: return execute<CPUModel::MOS_8502>();
 
         default:
             fatalError;
     }
 }
 
-template <CPUModel C> void
-Peddle::execute(int count)
+template <CPUModel C> i64
+Peddle::execute()
 {
-    for (int j = 0; j < count; j++) { execute<C>(); }
-}
+    auto start = clock;
 
-void
-Peddle::executeInstruction()
-{
-    switch (cpuModel) {
-
-        case CPUModel::MOS_6502: executeInstruction<CPUModel::MOS_6502>(); break;
-        case CPUModel::MOS_6507: executeInstruction<CPUModel::MOS_6507>(); break;
-        case CPUModel::MOS_6510: executeInstruction<CPUModel::MOS_6510>(); break;
-        case CPUModel::MOS_8502: executeInstruction<CPUModel::MOS_8502>(); break;
-
-        default:
-            fatalError;
-    }
-}
-
-template <CPUModel C> void
-Peddle::executeInstruction()
-{
-    // Execute a singe cycle
-    execute<C>();
+    // Execute a single cycle
+    executeCycle<C>();
 
     // Execute more cycles until we reach the fetch phase
     finishInstruction<C>();
+
+    return clock - start;
 }
 
-void
-Peddle::executeInstruction(int count)
+i64
+Peddle::execute(i64 cycles)
 {
-    switch (cpuModel) {
-
-        case CPUModel::MOS_6502: executeInstruction<CPUModel::MOS_6502>(count); break;
-        case CPUModel::MOS_6507: executeInstruction<CPUModel::MOS_6507>(count); break;
-        case CPUModel::MOS_6510: executeInstruction<CPUModel::MOS_6510>(count); break;
-        case CPUModel::MOS_8502: executeInstruction<CPUModel::MOS_8502>(count); break;
-
-        default:
-            fatalError;
-    }
+    return executeUntil(clock + cycles);
 }
 
-template <CPUModel C> void
-Peddle::executeInstruction(int count)
+i64
+Peddle::executeUntil(i64 cycle)
 {
-    for (int j = 0; j < count; j++) { executeInstruction<C>(); }
+    auto start = clock;
+    while (clock < cycle) { execute(); }
+    return clock - start;
 }
 
 void
@@ -3229,7 +3229,7 @@ Peddle::finishInstruction()
 template <CPUModel C> void
 Peddle::finishInstruction()
 {
-    while (!inFetchPhase()) execute<C>();
+    while (!inFetchPhase()) executeCycle<C>();
 }
 
 template <CPUModel C> void

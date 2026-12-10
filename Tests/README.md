@@ -1,7 +1,8 @@
 # Tests
 
 This folder contains the programs that verify Peddle. They are built by CMake
-(`cmake -B build && cmake --build build`). `ctest` runs the automated ones.
+(`cmake -B build && cmake --build build`) and by the Xcode project (target
+`RandomPerfect6502`). `ctest` runs the automated ones.
 
 | Folder | Programs | What it checks |
 |--------|----------|----------------|

@@ -67,7 +67,7 @@ int main(int argc, const char * argv[]) {
 
     // Reset the CPU and run the reset sequence
     cpu.reset();
-    cpu.executeInstruction();
+    cpu.execute();
 
     printf("Peddle - A MOS Technology 65xx CPU emulator\n\n");
     printf("Copyright (C) Dirk W. Hoffmann. www.dirkwhoffmann.de\n");
@@ -93,7 +93,7 @@ int main(int argc, const char * argv[]) {
     // Run the program
     while (ram[cpu.getPC0()]) {
 
-        cpu.executeInstruction();
+        cpu.execute();
         cpu.dump();
     };
 

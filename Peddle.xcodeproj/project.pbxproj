@@ -13,6 +13,14 @@
 		5044C5DF2932294100F4A413 /* Peddle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D72932294000F4A413 /* Peddle.cpp */; };
 		5044C5E02932294100F4A413 /* PeddleDebugger.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D92932294100F4A413 /* PeddleDebugger.cpp */; };
 		50D1EA0B292D3C0E008E1415 /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 50D1EA0A292D3C0E008E1415 /* main.cpp */; };
+		7A6502000000000000000014 /* Peddle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D72932294000F4A413 /* Peddle.cpp */; };
+		7A6502000000000000000015 /* PeddleDebugger.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D92932294100F4A413 /* PeddleDebugger.cpp */; };
+		7A6502000000000000000016 /* PeddleDisassembler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 500E4E7E2A4B33B000A747AF /* PeddleDisassembler.cpp */; };
+		7A6502000000000000000017 /* StrWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 500E4E822A4B346D00A747AF /* StrWriter.cpp */; };
+		7A6502000000000000000018 /* SymbolTable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6D0C0002A0000000000000B2 /* SymbolTable.cpp */; };
+		7A6502000000000000000019 /* RandomPerfect6502.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000002 /* RandomPerfect6502.cpp */; };
+		7A650200000000000000001A /* perfect6502.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000003 /* perfect6502.c */; settings = {COMPILER_FLAGS = "-w -O2"; }; };
+		7A650200000000000000001B /* netlist_sim.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000005 /* netlist_sim.c */; settings = {COMPILER_FLAGS = "-w -O2"; }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -50,10 +58,28 @@
 		50D1EA07292D3C0E008E1415 /* Peddle */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = Peddle; sourceTree = BUILT_PRODUCTS_DIR; };
 		50D1EA0A292D3C0E008E1415 /* main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = main.cpp; sourceTree = "<group>"; };
 		50E83D452CAD412F00308A1C /* PeddleDebuggerTypes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PeddleDebuggerTypes.h; sourceTree = "<group>"; };
+		7A6502000000000000000001 /* PeddleInterface.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PeddleInterface.h; sourceTree = "<group>"; };
+		7A6502000000000000000002 /* RandomPerfect6502.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RandomPerfect6502.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000003 /* perfect6502.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = perfect6502.c; sourceTree = "<group>"; };
+		7A6502000000000000000004 /* perfect6502.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = perfect6502.h; sourceTree = "<group>"; };
+		7A6502000000000000000005 /* netlist_sim.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = netlist_sim.c; sourceTree = "<group>"; };
+		7A6502000000000000000006 /* netlist_sim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = netlist_sim.h; sourceTree = "<group>"; };
+		7A6502000000000000000007 /* netlist_6502.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = netlist_6502.h; sourceTree = "<group>"; };
+		7A6502000000000000000008 /* types.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = types.h; sourceTree = "<group>"; };
+		7A6502000000000000000009 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
+		7A650200000000000000000A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		7A650200000000000000000B /* RandomPerfect6502 */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = RandomPerfect6502; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		50D1EA04292D3C0E008E1415 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A6502000000000000000033 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -69,6 +95,7 @@
 				5044C5E429324D1300F4A413 /* CMakeLists.txt */,
 				50D1EA0A292D3C0E008E1415 /* main.cpp */,
 				50D1EA09292D3C0E008E1415 /* Peddle */,
+				7A6502000000000000000028 /* Tests */,
 				50D1EA08292D3C0E008E1415 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -77,6 +104,7 @@
 			isa = PBXGroup;
 			children = (
 				50D1EA07292D3C0E008E1415 /* Peddle */,
+				7A650200000000000000000B /* RandomPerfect6502 */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -90,6 +118,7 @@
 				5044C5E3293229B900F4A413 /* PeddleUtils.h */,
 				5044C5D62932294000F4A413 /* PeddleMacros.h */,
 				5044C5D82932294000F4A413 /* Peddle.h */,
+				7A6502000000000000000001 /* PeddleInterface.h */,
 				5044C5D72932294000F4A413 /* Peddle.cpp */,
 				5044C5D32932294000F4A413 /* PeddleInit_cpp.h */,
 				5044C5DD2932294100F4A413 /* PeddleMemory_cpp.h */,
@@ -105,6 +134,46 @@
 				6D0C0002A0000000000000B1 /* SymbolTable.h */,
 			);
 			path = Peddle;
+			sourceTree = "<group>";
+		};
+		7A6502000000000000000028 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				7A650200000000000000000A /* README.md */,
+				7A6502000000000000000029 /* Random */,
+				7A650200000000000000002A /* ThirdParty */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		7A6502000000000000000029 /* Random */ = {
+			isa = PBXGroup;
+			children = (
+				7A6502000000000000000002 /* RandomPerfect6502.cpp */,
+			);
+			path = Random;
+			sourceTree = "<group>";
+		};
+		7A650200000000000000002A /* ThirdParty */ = {
+			isa = PBXGroup;
+			children = (
+				7A650200000000000000002B /* perfect6502 */,
+			);
+			path = ThirdParty;
+			sourceTree = "<group>";
+		};
+		7A650200000000000000002B /* perfect6502 */ = {
+			isa = PBXGroup;
+			children = (
+				7A6502000000000000000009 /* LICENSE */,
+				7A6502000000000000000004 /* perfect6502.h */,
+				7A6502000000000000000003 /* perfect6502.c */,
+				7A6502000000000000000006 /* netlist_sim.h */,
+				7A6502000000000000000005 /* netlist_sim.c */,
+				7A6502000000000000000007 /* netlist_6502.h */,
+				7A6502000000000000000008 /* types.h */,
+			);
+			path = perfect6502;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -127,6 +196,22 @@
 			productReference = 50D1EA07292D3C0E008E1415 /* Peddle */;
 			productType = "com.apple.product-type.tool";
 		};
+		7A6502000000000000000037 /* RandomPerfect6502 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A6502000000000000000034 /* Build configuration list for PBXNativeTarget "RandomPerfect6502" */;
+			buildPhases = (
+				7A6502000000000000000032 /* Sources */,
+				7A6502000000000000000033 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RandomPerfect6502;
+			productName = RandomPerfect6502;
+			productReference = 7A650200000000000000000B /* RandomPerfect6502 */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -138,6 +223,9 @@
 				TargetAttributes = {
 					50D1EA06292D3C0E008E1415 = {
 						CreatedOnToolsVersion = 14.1;
+					};
+					7A6502000000000000000037 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 				};
 			};
@@ -155,6 +243,7 @@
 			projectRoot = "";
 			targets = (
 				50D1EA06292D3C0E008E1415 /* Peddle */,
+				7A6502000000000000000037 /* RandomPerfect6502 */,
 			);
 		};
 /* End PBXProject section */
@@ -170,6 +259,21 @@
 				5044C5E02932294100F4A413 /* PeddleDebugger.cpp in Sources */,
 				5044C5DF2932294100F4A413 /* Peddle.cpp in Sources */,
 				500E4E802A4B33B000A747AF /* PeddleDisassembler.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A6502000000000000000032 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A6502000000000000000014 /* Peddle.cpp in Sources */,
+				7A6502000000000000000015 /* PeddleDebugger.cpp in Sources */,
+				7A6502000000000000000016 /* PeddleDisassembler.cpp in Sources */,
+				7A6502000000000000000017 /* StrWriter.cpp in Sources */,
+				7A6502000000000000000018 /* SymbolTable.cpp in Sources */,
+				7A6502000000000000000019 /* RandomPerfect6502.cpp in Sources */,
+				7A650200000000000000001A /* perfect6502.c in Sources */,
+				7A650200000000000000001B /* netlist_sim.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -305,6 +409,34 @@
 			};
 			name = Release;
 		};
+		7A6502000000000000000035 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3NG65ZLYW7;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Peddle",
+					"$(SRCROOT)/Tests/ThirdParty/perfect6502",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		7A6502000000000000000036 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3NG65ZLYW7;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Peddle",
+					"$(SRCROOT)/Tests/ThirdParty/perfect6502",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -322,6 +454,15 @@
 			buildConfigurations = (
 				50D1EA0F292D3C0E008E1415 /* Debug */,
 				50D1EA10292D3C0E008E1415 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A6502000000000000000034 /* Build configuration list for PBXNativeTarget "RandomPerfect6502" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A6502000000000000000035 /* Debug */,
+				7A6502000000000000000036 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
