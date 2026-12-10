@@ -104,11 +104,13 @@ public:
     /// @brief The debugger (breakpoints, watchpoints, stepping, instruction log)
     Debugger debugger = Debugger(*this);
 
-    /// @brief The disassembler (used by disassemble() and the debugger)
-    Disassembler disassembler = Disassembler(*this);
-
     /// @brief The symbol table (provides the labels for directive %l)
     SymbolTable symbolTable = SymbolTable();
+
+protected:
+
+    // The disassembler (use disassemble() and setDasmStyle())
+    Disassembler disassembler = Disassembler(*this);
 
 
     //
@@ -438,12 +440,6 @@ public:
 
     /// @brief Returns the length of the instruction at the given address in bytes
     isize instrLength(u16 addr) const;
-
-    /// @brief Deprecated. Use getInstrInfo(opcode).length
-    isize getLengthOfInstruction(u8 opcode) const { return lengthOf(opcode); }
-
-    /// @brief Deprecated. Use instrLength(getPC0())
-    isize getLengthOfCurrentInstruction() const { return instrLength(getPC0()); }
 
     /// @brief Returns the address of the instruction following the current one
     u16 getAddressOfNextInstruction() const;
@@ -778,6 +774,21 @@ public:
      * @throws std::runtime_error if the format string is invalid
      */
     std::string disassemble(const std::string &fmt, u16 addr, int *len = nullptr) const;
+
+    /** @brief Disassembles an instruction in memory with a given style
+     *
+     * Works like the overload above, but uses the given style instead of the
+     * style set with setDasmStyle(). This is useful for output that must not
+     * depend on the user's settings (e.g., a machine-readable listing).
+     *
+     * Example:
+     * ```cpp
+     * std::string s = cpu.disassemble("%i", addr, DasmStyle::hex());
+     * ```
+     *
+     * @throws std::runtime_error if the format string or the style is invalid
+     */
+    std::string disassemble(const std::string &fmt, u16 addr, const DasmStyle &style, int *len = nullptr) const;
 
 
     //

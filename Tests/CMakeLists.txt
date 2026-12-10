@@ -8,6 +8,8 @@
 # Tests and test tools
 #
 #   Random/     randomperfect6502           Randomized tests Peddle vs. perfect6502
+#   Scenario/   nmiperfect6502              Deterministic NMI tests Peddle vs. perfect6502
 
 add_subdirectory(ThirdParty)
 add_subdirectory(Random)
+add_subdirectory(Scenario)
