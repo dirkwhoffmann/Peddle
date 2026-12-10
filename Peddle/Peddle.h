@@ -420,6 +420,16 @@ public:
     /// @brief Checks whether the next cycle fetches an opcode (i.e., starts an instruction)
     bool inFetchPhase() const { return next == fetch; }
 
+    /** @brief Checks if the CPU is halted by a JAM instruction
+     *
+     * The CPU enters the halt state when it executes a JAM opcode and leaves it
+     * on reset(). While halted, execute() runs a single cycle per call. Always
+     * false if PEDDLE_EMULATE_JAM is disabled.
+     */
+    bool isHalted() const {
+        return PEDDLE_EMULATE_JAM && (next == JAM_2 || next == JAM_3 || next == JAM_4 || next == JAM_5);
+    }
+
     /** @brief Continues execution at the specified address
      *
      * The current instruction (or interrupt or reset sequence) is aborted,
@@ -486,7 +496,8 @@ public:
      *
      * The function runs the CPU up to the next fetch phase. If called in the
      * middle of an instruction (or an interrupt or reset sequence), it
-     * completes the instruction or sequence.
+     * completes the instruction or sequence. If the CPU is halted (see
+     * isHalted()), it runs a single cycle.
      *
      * @return The number of cycles that have elapsed
      */
@@ -514,7 +525,7 @@ public:
      */
     i64 executeUntil(i64 cycle);
 
-    /// @brief Executes cycles until the fetch phase is reached (does nothing in the fetch phase)
+    /// @brief Executes cycles until the fetch phase is reached (does nothing in the fetch phase or if the CPU is halted)
     void finishInstruction();
 
 protected:

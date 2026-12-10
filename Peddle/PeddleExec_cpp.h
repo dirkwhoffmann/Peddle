@@ -432,15 +432,51 @@ Peddle::executeMicroInstruction()
             // Illegal instructions
             //
             
+            /* JAM opcodes
+             *
+             * If PEDDLE_EMULATE_JAM is enabled, the CPU halts as on real
+             * hardware. It reads the byte behind the opcode, then $FFFF, $FFFE,
+             * $FFFE, and $FFFF in every cycle from then on. Interrupts are
+             * ignored. Only a reset leaves the halt state (verified with
+             * perfect6502).
+             */
         case JAM:
 
-            didHaltCPU();
-            CONTINUE
+            if constexpr (PEDDLE_EMULATE_JAM) {
+
+                IDLE_READ_IMMEDIATE
+                didHaltCPU();
+                CONTINUE
+
+            } else {
+
+                didHaltCPU();
+                CONTINUE
+            }
 
         case JAM_2:
-            
-            POLL_INT
-            DONE
+
+            if constexpr (PEDDLE_EMULATE_JAM) {
+
+                IDLE_READ_FROM(0xFFFF)
+                next = JAM_3;
+                return;
+
+            } else {
+
+                POLL_INT
+                DONE
+            }
+
+        case JAM_3: case JAM_4:
+
+            IDLE_READ_FROM(0xFFFE)
+            CONTINUE
+
+        case JAM_5:
+
+            IDLE_READ_FROM(0xFFFF)
+            return;
 
             //
             // IRQ handling
@@ -3228,7 +3264,7 @@ Peddle::finishInstruction()
 template <CPUModel C> void
 Peddle::finishInstruction()
 {
-    while (!inFetchPhase()) executeCycle<C>();
+    while (!inFetchPhase() && !isHalted()) executeCycle<C>();
 }
 
 template <CPUModel C> void

@@ -10,8 +10,23 @@
 # The executable is restricted to non-commercial use, because it links the
 # perfect6502 netlist (CC BY-NC-SA 3.0). See Tests/README.md.
 
-add_executable(randomperfect6502 RandomPerfect6502.cpp)
-target_link_libraries(randomperfect6502 peddle perfect6502)
+# The test compiles Peddle itself to enable the JAM halt emulation
+set(PEDDLE_DIR ${CMAKE_SOURCE_DIR}/Peddle)
+
+add_executable(randomperfect6502
+
+RandomPerfect6502.cpp
+${PEDDLE_DIR}/Peddle.cpp
+${PEDDLE_DIR}/PeddleDebugger.cpp
+${PEDDLE_DIR}/PeddleDisassembler.cpp
+${PEDDLE_DIR}/StrWriter.cpp
+${PEDDLE_DIR}/SymbolTable.cpp
+
+)
+
+target_include_directories(randomperfect6502 PRIVATE ${PEDDLE_DIR})
+target_compile_definitions(randomperfect6502 PRIVATE PEDDLE_EMULATE_JAM=true)
+target_link_libraries(randomperfect6502 perfect6502)
 
 if(NOT MSVC)
     target_compile_options(randomperfect6502 PRIVATE -Wno-unused-parameter)
@@ -20,4 +35,5 @@ endif()
 add_test(NAME RandomPerfect6502 COMMAND randomperfect6502 --programs 20)
 add_test(NAME RandomPerfect6502IRQ COMMAND randomperfect6502 --programs 20 --irq)
 add_test(NAME RandomPerfect6502NMI COMMAND randomperfect6502 --programs 20 --irq --nmi)
-set_tests_properties(RandomPerfect6502 RandomPerfect6502IRQ RandomPerfect6502NMI PROPERTIES LABELS random)
+add_test(NAME RandomPerfect6502JAM COMMAND randomperfect6502 --programs 20 --irq --nmi --jam)
+set_tests_properties(RandomPerfect6502 RandomPerfect6502IRQ RandomPerfect6502NMI RandomPerfect6502JAM PROPERTIES LABELS random)

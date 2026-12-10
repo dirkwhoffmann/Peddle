@@ -10,6 +10,9 @@
 // bus cycle (address, direction, data, SYNC) and, at each instruction
 // boundary, the registers.
 //
+// The test is compiled with PEDDLE_EMULATE_JAM enabled. When a program reaches
+// a JAM opcode, the halt state is compared for a number of cycles.
+//
 // NOTE: The executable links the perfect6502 netlist, which is licensed under
 // CC BY-NC-SA 3.0 (see Tests/README.md). This file itself is MIT licensed.
 
@@ -22,6 +25,8 @@
 #include <vector>
 #include <map>
 #include <array>
+#include <cstdarg>
+#include <ctime>
 
 extern "C" {
 void *initAndResetChip(void);
@@ -123,7 +128,63 @@ struct Options {
     bool contention = false;    // Include the opcodes perfect6502 gets wrong
     bool irq = false;           // Random IRQ pulses
     bool nmi = false;           // Random NMI pulses
+    bool jam = false;           // Include JAM opcodes in the random memory
     int verbose = 0;
+};
+
+// Number of cycles compared after a program has reached a JAM opcode
+static constexpr int JAM_CYCLES = 24;
+
+//
+// Console output (same layout as the test applications of Moira)
+//
+
+static void printBanner(const char *description)
+{
+    printf("Peddle - A MOS Technology 65xx CPU emulator\n\n");
+    printf("Copyright (C) Dirk W. Hoffmann. www.dirkwhoffmann.de\n");
+    printf("Published under the terms of the MIT License\n\n");
+    printf("%s\n", description);
+}
+
+static void printSetting(const char *key, const char *fmt, ...)
+{
+    printf("%15s : ", key);
+
+    va_list args;
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
+
+    printf("\n");
+}
+
+/* Prints the progress of the test as a row of dots. A progress of 100%
+ * corresponds to 32 dots.
+ */
+class Progress {
+
+public:
+
+    static constexpr int dots = 32;
+
+    // Reports the current progress (0 ... 100)
+    void update(double percent)
+    {
+        int needed = int(percent * dots / 100.0);
+        if (needed > dots) needed = dots;
+        if (needed <= printed) return;
+
+        while (printed < needed) { putchar('.'); printed++; }
+        fflush(stdout);
+    }
+
+    // Completes the row
+    void finish() { update(100.0); }
+
+private:
+
+    int printed = 0;
 };
 
 /* Undocumented opcodes whose result stems from bus contention on the real
@@ -153,6 +214,8 @@ struct Stats {
     std::map<std::string, long> failKind;
     std::map<std::string, long> known;    // Tolerated known differences
     long executed[256] = { };             // Compared instructions per opcode
+    long halts = 0;                       // Programs that ended in a compared JAM halt
+    std::vector<std::string> reports;     // Failure reports (printed after the progress row)
 };
 
 static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &stats)
@@ -160,11 +223,11 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     static TestCPU cpu;
     Netlist net;
 
-    // Random memory without JAM opcodes (and without the contention opcodes)
+    // Random memory without JAM opcodes (unless requested) and without the contention opcodes
     for (int i = 0; i < 65536; i++) {
 
         u8 b;
-        do { b = u8(rng()); } while (isJam(b) || (!opt.contention && isContention(b)));
+        do { b = u8(rng()); } while ((!opt.jam && isJam(b)) || (!opt.contention && isContention(b)));
         memory[i] = b;
     }
 
@@ -197,6 +260,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     bool lastVectorRead = false;    // Last cycle read $FFFF
     std::array<u8, 5> snap = { };
     u8 prevOpcode = opcode;
+    int haltCycles = -1;            // Remaining cycles to compare in the JAM halt (-1 = not halted)
 
     auto fail = [&](const std::string &kind, const std::string &msg) {
 
@@ -204,9 +268,12 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         stats.failOpcode[opcode]++;
         if (opt.verbose) {
 
-            printf("Program %d, instruction %d ($%04X: opcode %02X, start A=%02X X=%02X Y=%02X S=%02X P=%02X): %s\n",
-                   nr, instr, instrAddr, opcode, snap[0], snap[1], snap[2], snap[3], snap[4], msg.c_str());
-            if (opt.verbose > 1) for (auto &h : history) printf("    %s\n", h.c_str());
+            char buf[256];
+            snprintf(buf, sizeof(buf), "Program %d, instruction %d ($%04X: opcode %02X, start A=%02X X=%02X Y=%02X S=%02X P=%02X): %s",
+                     nr, instr, instrAddr, opcode, snap[0], snap[1], snap[2], snap[3], snap[4], msg.c_str());
+            std::string report = buf;
+            if (opt.verbose > 1) for (auto &h : history) report += "\n    " + h;
+            stats.reports.push_back(report);
         }
         net.destroy();
         return 1;
@@ -256,7 +323,8 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
             n.sync = false;
         }
 
-        lastVectorRead = !n.write && n.addr == 0xFFFF;
+        // The halt state reads $FFFF permanently, which is no vector fetch
+        lastVectorRead = haltCycles < 0 && !n.write && n.addr == 0xFFFF;
         cpu.executeCycle();
         stats.cycles++;
 
@@ -298,10 +366,24 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
         }
 
-        if (n.sync && (isJam(memory[n.addr]) || (!opt.contention && isContention(memory[n.addr])))) {
+        if (n.sync && !opt.contention && isContention(memory[n.addr])) {
 
             // The program has created an opcode that is not compared
-            stats.known[isJam(memory[n.addr]) ? "ended at JAM" : "ended at contention opcode"]++;
+            stats.known["ended at contention opcode"]++;
+            net.destroy();
+            return 0;
+        }
+
+        /* Compare the halt state for a number of cycles once Peddle has
+         * executed a JAM opcode. Note that a fetched JAM opcode is not
+         * executed if an interrupt is pending. The bus comparison ensures that
+         * the netlist halts as well.
+         */
+        if (cpu.jammed && haltCycles < 0) haltCycles = JAM_CYCLES;
+        if (haltCycles > 0 && --haltCycles == 0) {
+
+            if (!cpu.isHalted()) return fail("jam", "Peddle has not halted");
+            stats.halts++;
             net.destroy();
             return 0;
         }
@@ -317,7 +399,6 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
             instrAddr = n.addr;
         }
 
-        if (cpu.jammed) return fail("jam", "Peddle has jammed");
     }
 
     net.destroy();
@@ -339,6 +420,7 @@ int main(int argc, char *argv[])
         else if (a == "--contention") opt.contention = true;
         else if (a == "--irq") opt.irq = true;
         else if (a == "--nmi") opt.nmi = true;
+        else if (a == "--jam") opt.jam = true;
         else if (a == "-v") opt.verbose = int(next());
         else if (a == "--help") {
             printf("Usage: randomperfect6502 [options]\n"
@@ -347,6 +429,7 @@ int main(int argc, char *argv[])
                    "  --instructions <n>   Instructions per program (default 1000)\n"
                    "  --irq                Pulse the IRQ line at random times\n"
                    "  --nmi                Pulse the NMI line at random times\n"
+                   "  --jam                Include JAM opcodes in the random memory\n"
                    "  --contention         Include ANC, ALR, ARR, ANE, LXA, SBX, LAS\n"
                    "  -v <n>               1: list failures, 2: also the last 20 bus cycles, 3: the last 80\n");
             return 0;
@@ -354,17 +437,44 @@ int main(int argc, char *argv[])
         else { printf("Unknown option %s\n", a.c_str()); return 1; }
     }
 
+    printBanner("Random test: Peddle vs. perfect6502 (transistor-level NMOS 6502)");
+    printSetting("Core under test", "Peddle %s", Peddle::build().c_str());
+    printSetting("Reference", "perfect6502 netlist simulation");
+    printf("\n");
+    printSetting("Programs", "%d", opt.programs);
+    printSetting("Instructions", "%d per program", opt.instructions);
+    printSetting("Random seed", "%llu", (unsigned long long)opt.seed);
+    printSetting("Interrupts", "%s", opt.irq && opt.nmi ? "IRQ and NMI" : opt.irq ? "IRQ" : opt.nmi ? "NMI" : "none");
+    printSetting("JAM opcodes", "%s", opt.jam ? "included" : "excluded");
+    printSetting("Contention", "%s", opt.contention ? "included" : "excluded");
+    printf("\n");
+
     std::mt19937_64 rng(opt.seed);
     Stats stats;
+
+    printf("%11s CPU : ", "6502"); fflush(stdout);
+    Progress progress;
+    auto start = clock();
 
     for (int p = 0; p < opt.programs; p++) {
 
         stats.programs++;
         if (runProgram(opt, p, rng, stats) == 0) stats.passed++;
+        progress.update(100.0 * (p + 1) / opt.programs);
     }
+    progress.finish();
+
+    auto elapsed = double(clock() - start) / double(CLOCKS_PER_SEC);
+    if (stats.passed == stats.programs) {
+        printf(" PASSED  (%.2fs)\n", elapsed);
+    } else {
+        printf(" FAILED  (%.2fs)\n", elapsed);
+    }
+    for (auto &r : stats.reports) printf("\n%s\n", r.c_str());
 
     printf("\n%ld of %ld programs passed (%ld instructions, %ld cycles compared)\n",
            stats.passed, stats.programs, stats.instructions, stats.cycles);
+    if (stats.halts) printf("  JAM halts compared: %ld (%d cycles each)\n", stats.halts, JAM_CYCLES);
     for (auto &[k, v] : stats.failKind) printf("  %-12s %ld\n", k.c_str(), v);
     for (auto &[k, v] : stats.known) printf("  known: %s (%ld times)\n", k.c_str(), v);
     int covered = 0; long minimum = -1; int minOp = 0;
@@ -377,5 +487,8 @@ int main(int argc, char *argv[])
         for (auto &[k, v] : stats.failOpcode) printf(" %02X:%ld", k, v);
         printf("\n");
     }
+
+    printf("\n");
+    printf("All tests completed\n");
     return stats.passed == stats.programs ? 0 : 1;
 }

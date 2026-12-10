@@ -47,6 +47,23 @@
 #define PEDDLE_ENABLE_WATCHPOINTS true
 #endif
 
+/* JAM halt
+ *
+ * The undocumented JAM opcodes (e.g., $02) freeze a real 6502. After two
+ * transitional cycles, the CPU reads address $FFFF in every cycle. Interrupts
+ * are ignored, and only a reset brings the CPU back to life. When this option
+ * is enabled, Peddle emulates this behavior: The CPU stays halted until reset()
+ * is called, isHalted() returns true, and execute() runs a single cycle per
+ * call. When disabled, Peddle informs the application with didHaltCPU() and
+ * continues with the next instruction, leaving it to the application to stop
+ * the emulation.
+ *
+ * Enable to improve accuracy, disable to let the application handle JAM.
+ */
+#ifndef PEDDLE_EMULATE_JAM
+#define PEDDLE_EMULATE_JAM true
+#endif
+
 /* Virtual interface
  *
  * The CPU calls functions of the application to access memory and to report

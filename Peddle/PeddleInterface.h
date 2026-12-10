@@ -113,8 +113,10 @@ PEDDLE_DELEGATE(void didResetCPU())
 
 /** @brief Informs the application that the CPU has executed a JAM instruction
  *
- * On a real CPU, JAM halts the processor until the next reset. Peddle only
- * informs the application, which is expected to stop the emulation.
+ * On a real CPU, JAM halts the processor until the next reset. If
+ * PEDDLE_EMULATE_JAM is enabled, Peddle halts as well (see isHalted()).
+ * Otherwise, it continues with the next instruction, and the application is
+ * expected to stop the emulation.
  */
 PEDDLE_DELEGATE(void didHaltCPU())
 
