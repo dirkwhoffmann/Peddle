@@ -13,7 +13,7 @@
 #include <fstream>
 #include <cassert>
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 //
 // Guard

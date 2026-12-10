@@ -12,7 +12,7 @@
 #include "StrWriter.h"
 #include <string>
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 /** @brief The disassembler of the CPU
  *

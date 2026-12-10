@@ -14,7 +14,7 @@
 #include <string>
 #include <utility>
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 /** @brief A collection of breakpoints or watchpoints
  *
@@ -360,8 +360,8 @@ public:
     /** @brief Logs an instruction
      *
      * The CPU calls this function automatically if logging is enabled. It
-     * records the current registers and the instruction bytes and calls
-     * didLogInstruction().
+     * records the current registers and the instruction bytes. Afterwards,
+     * the CPU calls didLogInstruction().
      */
     void logInstruction();
 

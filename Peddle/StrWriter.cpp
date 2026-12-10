@@ -8,7 +8,7 @@
 #include "PeddleTypes.h"
 #include "StrWriter.h"
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 void
 StrWriter::sprintd(char *&s, u64 value, isize digits)

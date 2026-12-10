@@ -3239,7 +3239,7 @@ Peddle::done() {
         if (flags & CPU_LOG_INSTRUCTION) {
 
             debugger.logInstruction();
-            didLogInstruction();
+            didLogInstruction(debugger.logEntryRel(0));
         }
 
         if (flags & CPU_CHECK_BP) {

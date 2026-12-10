@@ -69,6 +69,7 @@
 		7A6502000000000000000009 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		7A650200000000000000000A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		7A650200000000000000000B /* RandomPerfect6502 */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = RandomPerfect6502; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A6502000000000000000060 /* PeddleSerialization.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PeddleSerialization.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -119,6 +120,7 @@
 				5044C5D62932294000F4A413 /* PeddleMacros.h */,
 				5044C5D82932294000F4A413 /* Peddle.h */,
 				7A6502000000000000000001 /* PeddleInterface.h */,
+				7A6502000000000000000060 /* PeddleSerialization.h */,
 				5044C5D72932294000F4A413 /* Peddle.cpp */,
 				5044C5D32932294000F4A413 /* PeddleInit_cpp.h */,
 				5044C5DD2932294100F4A413 /* PeddleMemory_cpp.h */,

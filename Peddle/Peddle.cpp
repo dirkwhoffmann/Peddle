@@ -8,7 +8,7 @@
 #include "Peddle.h"
 #include "PeddleUtils.h"
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 // Static lookup tables
 MicroInstruction Peddle::actionFunc[256] = { };
@@ -220,5 +220,39 @@ Peddle::setPWithoutB(u8 p)
 #include "PeddleInit_cpp.h"
 #include "PeddleExec_cpp.h"
 #include "PeddleMemory_cpp.h"
+
+void
+Peddle::copyState(const Peddle &other)
+{
+    // Writing doesn't change the instance, although serialize() is not const
+    ByteWriter writer;
+    const_cast<Peddle &>(other).serialize(writer);
+
+    ByteReader reader(writer.data());
+    serialize(reader);
+
+    cpuModel = other.cpuModel;
+}
+
+u64
+Peddle::checksum() const
+{
+    // Inspecting doesn't change the instance, although serialize() is not const
+    Checksummer checksummer;
+    const_cast<Peddle *>(this)->serialize(checksummer);
+
+    return checksummer.checksum();
+}
+
+InstrInfo
+Peddle::getInstrInfo(u8 opcode) const
+{
+    return InstrInfo {
+
+        .mnemonic = mnemonic[opcode],
+        .mode = addressingMode[opcode],
+        .length = getLengthOfInstruction(opcode)
+    };
+}
 
 }

@@ -7,6 +7,16 @@
 
 #pragma once
 
+/* Namespace
+ *
+ * All symbols of the library are placed in this namespace. Applications that
+ * link two copies of Peddle (e.g., different versions) can give each copy a
+ * namespace of its own.
+ */
+#ifndef PEDDLE_NAMESPACE
+#define PEDDLE_NAMESPACE peddle
+#endif
+
 /* Idle memory accesses
  *
  * The 65xx CPU is designed to perform a memory access in every clock cycle.
@@ -18,7 +28,9 @@
  *
  * Enable to improve accuracy, disable to gain speed.
  */
+#ifndef PEDDLE_EMULATE_IDLE_ACCESSES
 #define PEDDLE_EMULATE_IDLE_ACCESSES true
+#endif
 
 /* Watchpoint support
  *
@@ -31,7 +43,9 @@
  *
  * Enable to perform watchpoint checks, disable to gain speed.
  */
+#ifndef PEDDLE_ENABLE_WATCHPOINTS
 #define PEDDLE_ENABLE_WATCHPOINTS true
+#endif
 
 /* Virtual interface
  *
@@ -63,7 +77,9 @@
  *
  * Enable to simplify usage, disable to gain speed.
  */
+#ifndef PEDDLE_SIMPLE_MEMORY_API
 #define PEDDLE_SIMPLE_MEMORY_API true
+#endif
 
 /* Asynchronous read operations
  *
@@ -77,4 +93,6 @@
  * to pass in the correct value by calling the concludeRead() function before
  * the next CPU cycle begins.
  */
+#ifndef PEDDLE_ASYNC_READS
 #define PEDDLE_ASYNC_READS false
+#endif

@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <unordered_map>
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 using std::unordered_map;
 using std::string;

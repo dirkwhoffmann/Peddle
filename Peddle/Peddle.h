@@ -13,9 +13,10 @@
 #include "PeddleDebugger.h"
 #include "SymbolTable.h"
 #include "PeddleUtils.h"
+#include "PeddleSerialization.h"
 #include <string>
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 /// @brief The version number of the library
 namespace Version {
@@ -254,6 +255,12 @@ public:
     /// @brief Destroys the CPU
     virtual ~Peddle() = default;
 
+    /* A CPU cannot be copied, because its subcomponents refer to it. Use
+     * copyState() to transfer the state from one instance to another.
+     */
+    Peddle(const Peddle &) = delete;
+    Peddle &operator=(const Peddle &) = delete;
+
     /// @brief Returns the instance ID
     isize getId() const { return id; }
 
@@ -275,21 +282,34 @@ public:
 
     /** @brief Serializes the internal state
      *
-     * The function applies the worker to all state variables with operator
-     * <<. The clock is not included, because applications usually treat it
-     * separately (e.g., VirtualC64 keeps it on a soft reset). The state flags
-     * are not included either. They are derived from the debugger state
-     * (breakpoints, watchpoints, instruction logging), which is not part of
-     * the snapshot, so they stay valid when a snapshot is restored.
+     * The function passes all state variables, including the clock, to an
+     * archive (see PeddleSerialization.h). The archive only has to support
+     * bool and integer types. The CPU model is not included, because it is
+     * part of the configuration. The state flags are not included either.
+     * They are derived from the debugger state (breakpoints, watchpoints,
+     * instruction logging), which is not part of the snapshot, so they stay
+     * valid when a snapshot is restored.
      *
-     * @param worker  An object implementing operator<< for all state types
+     * @param ar  The archive
+     * @throws SnapshotError if a reading archive runs out of data
      */
-    template <class W> void serialize(W &worker)
+    template <class A> void serialize(A &ar)
     {
-        worker
+        // Converts an enumeration to an integer and back
+        auto enumeration = [&ar](auto &value) {
 
-        << next
-        << pendingRead
+            using E = std::remove_reference_t<decltype(value)>;
+            auto raw = i32(value);
+            ar << raw;
+            value = E(raw);
+        };
+
+        ar << clock;
+
+        enumeration(next);
+        enumeration(pendingRead);
+
+        ar
 
         << reg.pc
         << reg.pc0
@@ -317,12 +337,34 @@ public:
         << rdyLineUp
         << rdyLineDown
         << nmiLine
-        << irqLine
-        << edgeDetector
-        << levelDetector
+        << irqLine;
+
+        edgeDetector.serialize(ar);
+        levelDetector.serialize(ar);
+
+        ar
+
         << doNmi
         << doIrq;
     }
+
+    /** @brief Copies the CPU model and the state of another instance
+     *
+     * The copied items are the CPU model and the ones passed by serialize().
+     * The function can be used to clone a CPU, e.g., for implementing a
+     * run-ahead feature. The debugger state (breakpoints, watchpoints, the
+     * log buffer) is not copied.
+     *
+     * @param other  The instance to copy from
+     */
+    void copyState(const Peddle &other);
+
+    /** @brief Computes a checksum of the state
+     *
+     * The checksum covers the items passed by serialize(). Two instances in
+     * the same state have the same checksum.
+     */
+    u64 checksum() const;
 
 
     //
@@ -600,6 +642,13 @@ private:
     //
 
 public:
+
+    /** @brief Returns instruction metadata for a given opcode
+     *
+     * @param opcode  The opcode (the first byte of an instruction)
+     * @return The mnemonic, the addressing mode and the length in bytes
+     */
+    InstrInfo getInstrInfo(u8 opcode) const;
 
     /// @brief Returns the visual style of the disassembler output
     const DasmStyle &getDasmStyle() const { return disassembler.getStyle(); }

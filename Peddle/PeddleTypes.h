@@ -7,12 +7,13 @@
 
 #pragma once
 
+#include "PeddleConfig.h"
 #include <stdint.h>
 #include <cstdbool>
 #include <string>
 #include <cstring>
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 //
 // Integers
@@ -474,6 +475,14 @@ typedef struct
     u8 flags;
 }
 RecordedInstruction;
+
+/// @brief Instruction metadata (see Peddle::getInstrInfo())
+struct InstrInfo
+{
+    const char *mnemonic;   ///< Mnemonic, e.g., "LDA"
+    AddrMode mode;          ///< Addressing mode
+    isize length;           ///< Length of the instruction in bytes
+};
 
 typedef struct
 {

@@ -164,8 +164,11 @@ PEDDLE_DELEGATE(void didReachWatchpoint(u16 addr))
  */
 PEDDLE_DELEGATE(void didReachSoftstop(u16 addr))
 
-/// @brief Informs the application that an instruction has been logged
-PEDDLE_DELEGATE(void didLogInstruction())
+/** @brief Informs the application that an instruction has been logged
+ *
+ * @param entry  The new entry of the log buffer
+ */
+PEDDLE_DELEGATE(void didLogInstruction(const RecordedInstruction &entry))
 
 /** @brief Informs the application that the debugger has changed the program counter
  *

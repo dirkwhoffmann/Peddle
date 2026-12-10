@@ -7,9 +7,10 @@
 
 #pragma once
 
+#include "PeddleConfig.h"
 #include "PeddleMacros.h"
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 template <class T, isize delay> class TimeDelayed {
 
@@ -68,6 +69,14 @@ public:
     //
 
 public:
+
+    // Passes the pipeline and the time stamp to an archive (see PeddleSerialization.h)
+    template <class A>
+    void serialize(A &ar)
+    {
+        for (isize i = 0; i < capacity; i++) ar << pipeline[i];
+        ar << timeStamp;
+    }
 
     template <class W>
     void operator<<(W& worker)

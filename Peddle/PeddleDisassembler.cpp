@@ -14,7 +14,7 @@
 #include <vector>
 
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 Disassembler::Disassembler(Peddle& ref) : cpu(ref)
 {

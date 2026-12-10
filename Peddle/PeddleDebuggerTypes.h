@@ -9,7 +9,7 @@
 
 #include "PeddleTypes.h"
 
-namespace peddle {
+namespace PEDDLE_NAMESPACE {
 
 /** @brief A single breakpoint or watchpoint
  *
