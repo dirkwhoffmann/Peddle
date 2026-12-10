@@ -578,6 +578,15 @@ public:
 
     /** @brief Releases an interrupt line or the RDY line
      *  @param mask  The bit(s) identifying the source(s) (see pullDownNmiLine())
+     *
+     * While RDY is low, the CPU stalls in read cycles without accessing the
+     * bus. Some effects depend on whether a cycle has been stalled (e.g., the
+     * dummy read of a page-crossing indexed access and the unstable
+     * instructions SHA, SHX, SHY and TAS). They require that RDY changes are
+     * time-stamped with the cycle in which the CPU sees them first: Advance
+     * the clock (setClock()), change the line, and call
+     * executeMicroInstruction(). This is how a C64 emulator drives the line
+     * (the VICII changes BA in the first clock phase of a cycle).
      */
     void releaseNmiLine(u8 mask);
     void releaseIrqLine(u8 mask);

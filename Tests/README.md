@@ -6,7 +6,7 @@ This folder contains the programs that verify Peddle. They are built by CMake
 
 | Folder | Programs | What it checks |
 |--------|----------|----------------|
-| `Random/` | `randomperfect6502` | Runs random programs on Peddle and on [perfect6502](https://github.com/mist64/perfect6502), a transistor-level simulation of the NMOS 6502 that is based on the netlist of the [Visual 6502](http://www.visual6502.org) project. Both CPUs start with the reset sequence and run in lockstep (Peddle takes over the netlist's power-up registers). Every cycle the address bus, the direction, the data and the SYNC signal are compared. At each instruction boundary the registers A, X, Y, SP and P are compared (bits 4 and 5 of P are ignored, as they don't exist in the chip). Memory is filled with random bytes. The runner is compiled with `PEDDLE_EMULATE_JAM` enabled: when a program executes a JAM opcode, the halt state is compared for 24 cycles. Then the RES line of the netlist is pulsed, Peddle performs a soft reset, and the program continues (this checks that `softReset()` keeps the registers and the program counter). JAM opcodes are only placed in memory with `--jam`; otherwise, a program only halts when it creates one. Options: `--seed <n>`, `--programs <n>`, `--instructions <n>`, `--irq` and `--nmi` (pulse the interrupt lines at random times), `--jam`, `--contention`, `-v <n>`, `--help`. Runs at about 35,000 cycles per second. Interrupt hijacking (an NMI that takes over an IRQ or BRK sequence) and lost NMIs are covered by `--nmi`. |
+| `Random/` | `randomperfect6502` | Runs random programs on Peddle and on [perfect6502](https://github.com/mist64/perfect6502), a transistor-level simulation of the NMOS 6502 that is based on the netlist of the [Visual 6502](http://www.visual6502.org) project. Both CPUs start with the reset sequence and run in lockstep (Peddle takes over the netlist's power-up registers). Every cycle the address bus, the direction, the data and the SYNC signal are compared. At each instruction boundary the registers A, X, Y, SP and P are compared (bits 4 and 5 of P are ignored, as they don't exist in the chip). Memory is filled with random bytes. The runner is compiled with `PEDDLE_EMULATE_JAM` enabled: when a program executes a JAM opcode, the halt state is compared for 24 cycles. Then the RES line of the netlist is pulsed, Peddle performs a soft reset, and the program continues (this checks that `softReset()` keeps the registers and the program counter). JAM opcodes are only placed in memory with `--jam`; otherwise, a program only halts when it creates one. With `--rdy`, the RDY line is pulled down at random times, for 1–8 cycles or for 40–43 cycles (like a C64 bad line). Peddle stalls without bus accesses, while the netlist repeats its read; the repeated reads are compared with the read Peddle performs when it continues. Options: `--seed <n>`, `--programs <n>`, `--instructions <n>`, `--irq` and `--nmi` (pulse the interrupt lines at random times), `--rdy`, `--jam`, `--contention`, `-v <n>`, `--help`. Runs at about 35,000 cycles per second. Interrupt hijacking (an NMI that takes over an IRQ or BRK sequence) and lost NMIs are covered by `--nmi`. |
 | `ThirdParty/` | (libraries) | Code from other projects that is only used by the tests. See the license notes below. |
 
 ## Known differences
@@ -22,6 +22,23 @@ This folder contains the programs that verify Peddle. They are built by CMake
   runner keeps the line low for one more cycle in this situation and counts
   it as a known difference. The same applies to the reset sequence, so pulses
   ending right after the `$FFFC` or `$FFFD` read are treated the same way.
+- **RDY timing:** the netlist samples its RDY pin before the runner's cycle
+  starts and holds the access of the previous cycle. The runner therefore
+  drives the netlist's pin one cycle after Peddle's line. This is an alignment
+  of the two simulations, not a difference.
+- **Stalled reads:** Peddle performs no bus access while RDY stalls it. The
+  netlist performs the stalled read and repeats it. Hence, Peddle doesn't
+  emulate the side effects of these reads (e.g., on I/O registers).
+- **IRQ ending during an RDY stall:** if RDY stalls the last cycle of an
+  instruction, the netlist polls the interrupt lines in each stalled cycle,
+  Peddle polls once. An IRQ that ends during the stall is lost in Peddle. This
+  can't happen on a C64, where the IRQ line stays low until the CPU has
+  acknowledged the interrupt. The runner doesn't release IRQ while RDY is low.
+- **NMI during a stalled vector fetch:** if RDY stalls the fetch of the high
+  byte of a vector, the netlist clears the NMI latch in the first stalled
+  cycle and takes an NMI that arrives during the stall right after the
+  sequence. Peddle clears the latch when the cycle is executed. In NMI tests,
+  the runner doesn't pull RDY down in this cycle.
 - **Reset while halted on JAM `$B2`:** when perfect6502 leaves the halt state
   of this opcode, it loads X with a value from the data bus (and sets N and Z
   accordingly). Peddle doesn't emulate this side effect. The runner ends the

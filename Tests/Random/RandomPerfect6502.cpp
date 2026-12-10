@@ -55,6 +55,7 @@ static constexpr unsigned short NODE_IRQ  = 103;
 static constexpr unsigned short NODE_NMI  = 1297;
 static constexpr unsigned short NODE_SYNC = 539;
 static constexpr unsigned short NODE_RES  = 159;
+static constexpr unsigned short NODE_RDY  = 89;
 
 struct Cycle {
 
@@ -131,6 +132,7 @@ struct Options {
     bool irq = false;           // Random IRQ pulses
     bool nmi = false;           // Random NMI pulses
     bool jam = false;           // Include JAM opcodes in the random memory
+    bool rdy = false;           // Pull down the RDY line at random times
     int verbose = 0;
 };
 
@@ -217,6 +219,7 @@ struct Stats {
     std::map<std::string, long> known;    // Tolerated known differences
     long executed[256] = { };             // Compared instructions per opcode
     long halts = 0;                       // Compared JAM halts (each left with a soft reset)
+    long stalls = 0;                      // Compared cycles in which RDY stalled the CPU
     std::vector<std::string> reports;     // Failure reports (printed after the progress row)
 };
 
@@ -257,13 +260,17 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     u8 opcode = 0;
     u16 instrAddr = 0;
     std::mt19937_64 pins(opt.seed * 7919 + nr);
-    int irqHold = 0, nmiHold = 0;
+    int irqHold = 0, nmiHold = 0, rdyHold = 0;
+    std::vector<Cycle> stalled;     // Netlist cycles in which Peddle was stalled by RDY
+    bool netRdyLow = false;         // State of the netlist's RDY pin (see below)
+    bool irqDelayed = false;        // IRQ release delayed because of RDY (see below)
+    u16 lastRead = 0;               // Address of Peddle's last read access
     bool compareNext = false;
     bool lastVectorRead = false;    // Last cycle read $FFFF
     std::array<u8, 5> snap = { };
     u8 prevOpcode = opcode;
     int haltCycles = -1;            // Remaining cycles to compare in the JAM halt (-1 = not halted)
-    bool resetSync = false;         // First cycle of a reset sequence (see below)
+    bool resetSync = false;         // First (possibly stalled) cycle of a reset sequence (see below)
 
     auto fail = [&](const std::string &kind, const std::string &msg) {
 
@@ -282,12 +289,52 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         return 1;
     };
 
+    /* Compares the registers. The 6502 writes the result of an instruction
+     * back while it fetches the next opcode. Hence, the netlist is compared one
+     * cycle after the opcode fetch, with Peddle's registers taken right before
+     * the fetch. The comparison takes place in this cycle even if Peddle is
+     * stalled by RDY, because the netlist continues to execute internally.
+     */
+    auto compareRegisters = [&]() {
+        compareNext = false;
+        u8 na = readA(net.state), nx = readX(net.state), ny = readY(net.state);
+        u8 ns = readSP(net.state), np = readP(net.state) & 0xCF;
+        u8 pa = snap[0], px = snap[1], py = snap[2], ps = snap[3], pp = snap[4];
+
+        if (na != pa || nx != px || ny != py || ns != ps || np != pp) {
+
+            char buf[160];
+            snprintf(buf, sizeof(buf), "registers differ: net A=%02X X=%02X Y=%02X S=%02X P=%02X, peddle A=%02X X=%02X Y=%02X S=%02X P=%02X",
+                     na, nx, ny, ns, np, pa, px, py, ps, pp);
+            opcode = prevOpcode;
+            return fail("registers", buf);
+        }
+        return 0;
+    };
+
     for (long cyc = 0; instr < opt.instructions; cyc++) {
 
         // Drive the interrupt pins (low active) on both CPUs
         if (opt.irq && !booting) {
             if (irqHold == 0 && pins() % 64 == 0) { irqHold = 1 + int(pins() % 12); net.setPin(NODE_IRQ, false); cpu.pullDownIrqLine(1); history.push_back("--- IRQ low"); }
-            else if (irqHold > 0 && --irqHold == 0) { net.setPin(NODE_IRQ, true); cpu.releaseIrqLine(1); history.push_back("--- IRQ high"); }
+            else if (irqHold > 0 && --irqHold == 0) {
+
+                /* Known difference: If RDY stalls the last cycle of an
+                 * instruction, the netlist polls the interrupt lines in each
+                 * stalled cycle. Peddle polls once when the cycle is executed.
+                 * Hence, an IRQ that ends during the stall is lost in Peddle.
+                 * This can't happen on a C64, where the IRQ line stays low
+                 * until the CPU acknowledges the interrupt. Hence, the line
+                 * isn't released while RDY is low.
+                 */
+                if (cpu.getRdyLine()) {
+                    if (!irqDelayed) stats.known["IRQ release delayed (RDY low)"]++;
+                    irqHold = 1; irqDelayed = true;
+                } else {
+                    net.setPin(NODE_IRQ, true); cpu.releaseIrqLine(1); history.push_back("--- IRQ high");
+                    irqDelayed = false;
+                }
+            }
         }
         if (opt.nmi && !booting) {
             if (nmiHold == 0 && pins() % 256 == 0) { nmiHold = 1 + int(pins() % 4); net.setPin(NODE_NMI, false); cpu.pullDownNmiLine(1); history.push_back("--- NMI low"); }
@@ -314,8 +361,9 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
         Cycle n = net.cycle();
 
+
         // Like after power-up, the netlist signals SYNC in the first cycle of a reset sequence
-        if (resetSync) { n.sync = false; resetSync = false; }
+        if (resetSync) n.sync = false;
 
         if (booting) {
 
@@ -331,8 +379,61 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
         // The halt state reads $FFFF permanently, which is no vector fetch
         lastVectorRead = haltCycles < 0 && !n.write && (n.addr == 0xFFFF || n.addr == 0xFFFC || n.addr == 0xFFFD);
-        cpu.executeCycle();
+        /* Drive the RDY line the way VirtualC64 does: The clock is advanced
+         * first, then the VICII changes the line (first clock phase), and the
+         * CPU executes the cycle (second clock phase). Peddle stalls a read
+         * cycle if RDY is low in this cycle. Changes of the RDY line are
+         * time-stamped with the current cycle, which is required by the
+         * RDY-related effects in the microcode.
+         */
+        cpu.setClock(cpu.getClock() + 1);
+        if (opt.rdy && !booting) {
+
+            // Short stalls and, sometimes, long ones like a C64 bad line (40 cycles)
+            /* Known difference: If RDY stalls the fetch of the high byte of an
+             * interrupt or reset vector, the netlist clears the NMI latch in
+             * the first stalled cycle and keeps polling NMI. An NMI that
+             * arrives during the stall is taken right after the sequence.
+             * Peddle clears the latch when the cycle is executed. Hence,
+             * RDY isn't pulled down in this cycle when NMIs are tested.
+             */
+            bool vectorHigh = lastRead == 0xFFFA || lastRead == 0xFFFC || lastRead == 0xFFFE;
+
+            if (rdyHold == 0 && pins() % 48 == 0) {
+                if (opt.nmi && vectorHigh) {
+                    stats.known["RDY not pulled during vector fetch"]++;
+                } else {
+                    rdyHold = pins() % 4 == 0 ? 40 + int(pins() % 4) : 1 + int(pins() % 8);
+                    cpu.pullDownRdyLine(1); history.push_back("--- RDY low");
+                }
+            }
+            else if (rdyHold > 0 && --rdyHold == 0) { cpu.releaseRdyLine(1); history.push_back("--- RDY high"); }
+        }
+
+        cpu.executeMicroInstruction();
         stats.cycles++;
+
+        /* While RDY is low, Peddle skips read cycles without a bus access. The
+         * netlist repeats the read instead. The repeated reads are compared
+         * with the access Peddle performs when it continues.
+         */
+        /* The netlist samples its RDY pin before the runner's cycle starts. If
+         * the pin is low, the netlist holds the access of the previous cycle
+         * (if it was a read). Hence, the netlist's pin follows Peddle's line
+         * with a delay of one cycle. As a result, the netlist repeats the read
+         * that Peddle performs when RDY is released.
+         */
+        if (netRdyLow != bool(cpu.getRdyLine())) { netRdyLow = !netRdyLow; net.setPin(NODE_RDY, !netRdyLow); }
+
+        if (cpu.log.empty() && cpu.getRdyLine()) {
+
+            history.push_back("net " + str(n) + "   peddle (stalled)");
+            if (history.size() > size_t(opt.verbose > 2 ? 80 : 20)) history.erase(history.begin());
+            stalled.push_back(n);
+            stats.stalls++;
+            if (compareNext) { if (int r = compareRegisters()) return r; }
+            continue;
+        }
 
         if (cpu.log.size() != 1) {
             return fail("bus count", "Peddle performed " + std::to_string(cpu.log.size()) + " bus accesses in one cycle");
@@ -340,37 +441,33 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         Cycle p = cpu.log[0];
         p.sync = peddleSync;
         cpu.log.clear();
+        resetSync = false;
+        lastRead = p.write ? 0 : p.addr;
 
         history.push_back("net " + str(n) + "   peddle " + str(p));
         if (history.size() > size_t(opt.verbose > 2 ? 80 : 20)) history.erase(history.begin());
+
+        /* The first stalled cycle is the access the netlist performs before
+         * it sees RDY. It is a read. The following cycles repeat the read that
+         * Peddle performs when it continues. Note: Peddle performs no bus
+         * accesses while it is stalled. Hence, it doesn't emulate the side
+         * effects of the stalled reads.
+         */
+        for (size_t i = 0; i < stalled.size(); i++) {
+
+            auto &s = stalled[i];
+            if (s.write || p.write || (i > 0 && (s.addr != p.addr || s.sync != p.sync))) {
+                return fail("rdy", "stalled cycle differs: net " + str(s) + ", peddle continues with " + str(p));
+            }
+        }
+        stalled.clear();
 
         if (n.addr != p.addr || n.write != p.write || n.data != p.data || n.sync != p.sync) {
             std::string kind = n.sync != p.sync ? "sync" : n.write != p.write ? "direction" : n.addr != p.addr ? "address" : "data";
             return fail(kind, "bus differs: net " + str(n) + ", peddle " + str(p));
         }
 
-        if (compareNext) {
-
-            /* Compare the registers. The 6502 writes the result of an
-             * instruction back while it fetches the next opcode. Hence, the
-             * netlist is compared one cycle after the opcode fetch, with
-             * Peddle's registers taken right before the fetch.
-             */
-            compareNext = false;
-            u8 na = readA(net.state), nx = readX(net.state), ny = readY(net.state);
-            u8 ns = readSP(net.state), np = readP(net.state) & 0xCF;
-            u8 pa = snap[0], px = snap[1], py = snap[2], ps = snap[3], pp = snap[4];
-
-            if (na != pa || nx != px || ny != py || ns != ps || np != pp) {
-
-                char buf[160];
-                snprintf(buf, sizeof(buf), "registers differ: net A=%02X X=%02X Y=%02X S=%02X P=%02X, peddle A=%02X X=%02X Y=%02X S=%02X P=%02X",
-                         na, nx, ny, ns, np, pa, px, py, ps, pp);
-                opcode = prevOpcode;
-                return fail("registers", buf);
-            }
-
-        }
+        if (compareNext) { if (int r = compareRegisters()) return r; }
 
         if (n.sync && !opt.contention && isContention(memory[n.addr])) {
 
@@ -411,6 +508,8 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
              * reset sequence.
              */
             int low = 2 + int(pins() % 5);
+            if (rdyHold) { rdyHold = 0; cpu.releaseRdyLine(1); }
+            if (netRdyLow) { netRdyLow = false; net.setPin(NODE_RDY, true); }
             net.setPin(NODE_RES, false);
             for (int i = 0; i < low; i++) net.cycle();
             net.setPin(NODE_RES, true);
@@ -455,6 +554,7 @@ int main(int argc, char *argv[])
         else if (a == "--irq") opt.irq = true;
         else if (a == "--nmi") opt.nmi = true;
         else if (a == "--jam") opt.jam = true;
+        else if (a == "--rdy") opt.rdy = true;
         else if (a == "-v") opt.verbose = int(next());
         else if (a == "--help") {
             printf("Usage: randomperfect6502 [options]\n"
@@ -464,6 +564,7 @@ int main(int argc, char *argv[])
                    "  --irq                Pulse the IRQ line at random times\n"
                    "  --nmi                Pulse the NMI line at random times\n"
                    "  --jam                Include JAM opcodes in the random memory\n"
+                   "  --rdy                Pull down the RDY line at random times\n"
                    "  --contention         Include ANC, ALR, ARR, ANE, LXA, SBX, LAS\n"
                    "  -v <n>               1: list failures, 2: also the last 20 bus cycles, 3: the last 80\n");
             return 0;
@@ -479,6 +580,7 @@ int main(int argc, char *argv[])
     printSetting("Instructions", "%d per program", opt.instructions);
     printSetting("Random seed", "%llu", (unsigned long long)opt.seed);
     printSetting("Interrupts", "%s", opt.irq && opt.nmi ? "IRQ and NMI" : opt.irq ? "IRQ" : opt.nmi ? "NMI" : "none");
+    printSetting("RDY line", "%s", opt.rdy ? "pulled down at random times" : "inactive");
     printSetting("JAM opcodes", "%s", opt.jam ? "included" : "excluded");
     printSetting("Contention", "%s", opt.contention ? "included" : "excluded");
     printf("\n");
@@ -508,6 +610,7 @@ int main(int argc, char *argv[])
 
     printf("\n%ld of %ld programs passed (%ld instructions, %ld cycles compared)\n",
            stats.passed, stats.programs, stats.instructions, stats.cycles);
+    if (stats.stalls) printf("  RDY stall cycles compared: %ld\n", stats.stalls);
     if (stats.halts) printf("  JAM halts compared: %ld (%d cycles each, left with a soft reset)\n", stats.halts, JAM_CYCLES);
     for (auto &[k, v] : stats.failKind) printf("  %-12s %ld\n", k.c_str(), v);
     for (auto &[k, v] : stats.known) printf("  known: %s (%ld times)\n", k.c_str(), v);

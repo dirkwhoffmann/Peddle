@@ -96,6 +96,28 @@ if (likely(!rdyLine)) readIdle<C>(reg.pc++); else return;
 if (likely(!rdyLine)) readIdle<C>(x); else return;
 #define IDLE_READ_FROM_ADDRESS \
 if (likely(!rdyLine)) readIdle<C>(HI_LO(reg.adh, reg.adl)); else return;
+
+/* Reads of the indexed addressing modes that are repeated if the indexing has
+ * crossed a page boundary. If RDY has stalled the CPU in this cycle, the high
+ * byte of the address is fixed before the read takes place (verified with
+ * perfect6502). Note: rdyLineUp equals the clock only if this cycle has been
+ * stalled, because the cycle before is a read cycle, too.
+ */
+#define INDEXED_ADDRESS \
+HI_LO(u8(reg.adh + (unlikely(rdyLineUp == clock) && PAGE_BOUNDARY_CROSSED)), reg.adl)
+#define READ_FROM_INDEXED_ADDRESS \
+if (likely(!rdyLine)) { LATCH_D(read<C>(INDEXED_ADDRESS)); } else return;
+#define IDLE_READ_FROM_INDEXED_ADDRESS \
+if (likely(!rdyLine)) readIdle<C>(INDEXED_ADDRESS); else return;
+
+/* Dummy reads of SHA, SHX, SHY and TAS. If the indexing has crossed a page
+ * boundary, the high byte of the target address becomes value & (H + 1). If
+ * RDY has stalled the CPU in this cycle, this happens before the read takes
+ * place (verified with perfect6502).
+ */
+#define IDLE_READ_FROM_UNSTABLE_ADDRESS(value) \
+if (likely(!rdyLine)) readIdle<C>(unlikely(rdyLineUp == clock) && PAGE_BOUNDARY_CROSSED ? \
+HI_LO(u8((value) & (reg.adh + 1)), reg.adl) : HI_LO(reg.adh, reg.adl)); else return;
 #define IDLE_READ_FROM_ZERO_PAGE \
 if (likely(!rdyLine)) readZeroPageIdle<C>(reg.adl); else return;
 #define IDLE_READ_FROM_ADDRESS_INDIRECT \
@@ -809,7 +831,7 @@ Peddle::executeMicroInstruction()
         case LSR_abs_y_3: case STA_abs_y_3: case DCP_abs_y_3: case ISC_abs_y_3:
         case RLA_abs_y_3: case RRA_abs_y_3: case SLO_abs_y_3: case SRE_abs_y_3:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) { FIX_ADDR_HI }
             CONTINUE
             
@@ -910,7 +932,7 @@ Peddle::executeMicroInstruction()
         case LSR_ind_y_4: case STA_ind_y_4: case DCP_ind_y_4: case ISC_ind_y_4:
         case RLA_ind_y_4: case RRA_ind_y_4: case SLO_ind_y_4: case SRE_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) { FIX_ADDR_HI }
             CONTINUE
             
@@ -939,14 +961,19 @@ Peddle::executeMicroInstruction()
         }
             
         case branch_3_underflow:
-            
+
             IDLE_READ_FROM(reg.pc + 0x100)
             POLL_INT_AGAIN
             DONE
             
         case branch_3_overflow:
-            
-            IDLE_READ_FROM(reg.pc - 0x100)
+
+            /* The dummy read uses the unfixed high byte. If RDY has stalled
+             * the CPU in this cycle, the high byte is incremented before the
+             * read takes place (see READ_FROM_INDEXED_ADDRESS). This doesn't
+             * apply to backward branches (verified with perfect6502).
+             */
+            IDLE_READ_FROM(u16(rdyLineUp == clock ? reg.pc : reg.pc - 0x100))
             POLL_INT_AGAIN
             DONE
             
@@ -977,7 +1004,7 @@ Peddle::executeMicroInstruction()
         case ADC_abs_y_3:
         case ADC_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -1025,7 +1052,7 @@ Peddle::executeMicroInstruction()
         case AND_abs_y_3:
         case AND_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -1430,7 +1457,7 @@ Peddle::executeMicroInstruction()
         case CMP_abs_y_3:
         case CMP_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -1608,7 +1635,7 @@ Peddle::executeMicroInstruction()
         case EOR_abs_y_3:
         case EOR_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -1805,7 +1832,7 @@ Peddle::executeMicroInstruction()
         case LDA_abs_y_3:
         case LDA_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -1852,7 +1879,7 @@ Peddle::executeMicroInstruction()
         case LDX_abs_y_3:
         case LDX_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -1898,7 +1925,7 @@ Peddle::executeMicroInstruction()
         case LDY_abs_x_3:
         case LDY_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -1996,7 +2023,7 @@ Peddle::executeMicroInstruction()
             
         case NOP_abs_x_3:
             
-            IDLE_READ_FROM_ADDRESS
+            IDLE_READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -2039,7 +2066,7 @@ Peddle::executeMicroInstruction()
         case ORA_abs_y_3:
         case ORA_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -2318,7 +2345,7 @@ Peddle::executeMicroInstruction()
         case SBC_abs_y_3:
         case SBC_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -2757,7 +2784,7 @@ Peddle::executeMicroInstruction()
             
         case LAS_abs_y_3:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -2800,7 +2827,7 @@ Peddle::executeMicroInstruction()
         case LAX_abs_y_3:
         case LAX_ind_y_4:
             
-            READ_FROM_ADDRESS
+            READ_FROM_INDEXED_ADDRESS
             if (PAGE_BOUNDARY_CROSSED) {
                 FIX_ADDR_HI
                 CONTINUE
@@ -2943,7 +2970,7 @@ Peddle::executeMicroInstruction()
             
         case SHA_abs_y_3:
             
-            IDLE_READ_FROM_ADDRESS
+            IDLE_READ_FROM_UNSTABLE_ADDRESS(reg.a & reg.x)
             
             /* "There are two unstable conditions, the first is when a DMA is
              *  going on while the instruction executes (the CPU is halted by
@@ -2972,7 +2999,7 @@ Peddle::executeMicroInstruction()
             
         case SHA_ind_y_4:
             
-            IDLE_READ_FROM_ADDRESS
+            IDLE_READ_FROM_UNSTABLE_ADDRESS(reg.a & reg.x)
             
             /* "There are two unstable conditions, the first is when a DMA is
              *  going on while the instruction executes (the CPU is halted by
@@ -3009,7 +3036,7 @@ Peddle::executeMicroInstruction()
 
         case SHX_abs_y_3:
             
-            IDLE_READ_FROM_ADDRESS
+            IDLE_READ_FROM_UNSTABLE_ADDRESS(reg.x)
             
             /* "There are two unstable conditions, the first is when a DMA is
              *  going on while the instruction executes (the CPU is halted by
@@ -3046,7 +3073,7 @@ Peddle::executeMicroInstruction()
             
         case SHY_abs_x_3:
             
-            IDLE_READ_FROM_ADDRESS
+            IDLE_READ_FROM_UNSTABLE_ADDRESS(reg.y)
             
             /* "There are two unstable conditions, the first is when a DMA is
              *  going on while the instruction executes (the CPU is halted by
@@ -3175,7 +3202,7 @@ Peddle::executeMicroInstruction()
             
         case TAS_abs_y_3:
             
-            IDLE_READ_FROM_ADDRESS
+            IDLE_READ_FROM_UNSTABLE_ADDRESS(reg.a & reg.x)
             
             reg.sp = reg.a & reg.x;
             
