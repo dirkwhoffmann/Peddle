@@ -11,7 +11,8 @@
 // boundary, the registers.
 //
 // The test is compiled with PEDDLE_EMULATE_JAM enabled. When a program reaches
-// a JAM opcode, the halt state is compared for a number of cycles.
+// a JAM opcode, the halt state is compared for a number of cycles. Afterwards,
+// the RES line is pulsed, and the program continues after a soft reset.
 //
 // NOTE: The executable links the perfect6502 netlist, which is licensed under
 // CC BY-NC-SA 3.0 (see Tests/README.md). This file itself is MIT licensed.
@@ -53,6 +54,7 @@ using namespace peddle;
 static constexpr unsigned short NODE_IRQ  = 103;
 static constexpr unsigned short NODE_NMI  = 1297;
 static constexpr unsigned short NODE_SYNC = 539;
+static constexpr unsigned short NODE_RES  = 159;
 
 struct Cycle {
 
@@ -214,7 +216,7 @@ struct Stats {
     std::map<std::string, long> failKind;
     std::map<std::string, long> known;    // Tolerated known differences
     long executed[256] = { };             // Compared instructions per opcode
-    long halts = 0;                       // Programs that ended in a compared JAM halt
+    long halts = 0;                       // Compared JAM halts (each left with a soft reset)
     std::vector<std::string> reports;     // Failure reports (printed after the progress row)
 };
 
@@ -240,7 +242,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     net.cycle();
     cpu.setModel(CPUModel::MOS_6502);
     memcpy(cpu.ram, memory, sizeof(cpu.ram));
-    cpu.reset();
+    cpu.hardReset();
     cpu.setA(readA(net.state));
     cpu.setX(readX(net.state));
     cpu.setY(readY(net.state));
@@ -261,6 +263,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
     std::array<u8, 5> snap = { };
     u8 prevOpcode = opcode;
     int haltCycles = -1;            // Remaining cycles to compare in the JAM halt (-1 = not halted)
+    bool resetSync = false;         // First cycle of a reset sequence (see below)
 
     auto fail = [&](const std::string &kind, const std::string &msg) {
 
@@ -290,8 +293,8 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
             if (nmiHold == 0 && pins() % 256 == 0) { nmiHold = 1 + int(pins() % 4); net.setPin(NODE_NMI, false); cpu.pullDownNmiLine(1); history.push_back("--- NMI low"); }
             else if (nmiHold > 0 && --nmiHold == 0) {
 
-                /* Known difference: The IRQ and BRK sequences clear a pending
-                 * NMI while fetching the vector. The NMI is triggered anyway
+                /* Known difference: The IRQ, BRK and reset sequences clear a
+                 * pending NMI while fetching the vector. The NMI is triggered anyway
                  * if the line is still low afterwards. perfect6502 checks the
                  * line one cycle later than Peddle. Hence, don't release the
                  * line right after the vector has been fetched.
@@ -311,6 +314,9 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
         Cycle n = net.cycle();
 
+        // Like after power-up, the netlist signals SYNC in the first cycle of a reset sequence
+        if (resetSync) { n.sync = false; resetSync = false; }
+
         if (booting) {
 
             /* The netlist's PC at the beginning of the reset sequence stems
@@ -324,7 +330,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
         }
 
         // The halt state reads $FFFF permanently, which is no vector fetch
-        lastVectorRead = haltCycles < 0 && !n.write && n.addr == 0xFFFF;
+        lastVectorRead = haltCycles < 0 && !n.write && (n.addr == 0xFFFF || n.addr == 0xFFFC || n.addr == 0xFFFD);
         cpu.executeCycle();
         stats.cycles++;
 
@@ -384,8 +390,36 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
             if (!cpu.isHalted()) return fail("jam", "Peddle has not halted");
             stats.halts++;
-            net.destroy();
-            return 0;
+
+            /* Known difference: When JAM $B2 is left with a reset, the netlist
+             * loads X with a value from the data bus (and sets N and Z
+             * accordingly). This is not emulated.
+             */
+            if (opcode == 0xB2) {
+
+                stats.known["ended at JAM $B2 (X changes on reset)"]++;
+                net.destroy();
+                return 0;
+            }
+
+            /* Leave the halt state with a reset. The netlist's RES line is
+             * pulled low for a random number of cycles. Peddle doesn't emulate
+             * the RES line. It starts the reset sequence with softReset() when
+             * the line is released. The netlist runs one more cycle before the
+             * sequence starts. Peddle has to keep the registers and the
+             * program counter, which is compared by the dummy reads of the
+             * reset sequence.
+             */
+            int low = 2 + int(pins() % 5);
+            net.setPin(NODE_RES, false);
+            for (int i = 0; i < low; i++) net.cycle();
+            net.setPin(NODE_RES, true);
+            net.cycle();
+            cpu.softReset();
+            cpu.jammed = false;
+            haltCycles = -1;
+            resetSync = true;
+            history.push_back("--- RES low for " + std::to_string(low) + " cycles, soft reset");
         }
 
         if (n.sync) {
@@ -474,7 +508,7 @@ int main(int argc, char *argv[])
 
     printf("\n%ld of %ld programs passed (%ld instructions, %ld cycles compared)\n",
            stats.passed, stats.programs, stats.instructions, stats.cycles);
-    if (stats.halts) printf("  JAM halts compared: %ld (%d cycles each)\n", stats.halts, JAM_CYCLES);
+    if (stats.halts) printf("  JAM halts compared: %ld (%d cycles each, left with a soft reset)\n", stats.halts, JAM_CYCLES);
     for (auto &[k, v] : stats.failKind) printf("  %-12s %ld\n", k.c_str(), v);
     for (auto &[k, v] : stats.known) printf("  known: %s (%ld times)\n", k.c_str(), v);
     int covered = 0; long minimum = -1; int minOp = 0;

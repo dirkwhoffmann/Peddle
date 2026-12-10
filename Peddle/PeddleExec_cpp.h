@@ -311,14 +311,14 @@ Peddle::getAddressOfNextInstruction() const
 }
 
 void
-Peddle::reset()
+Peddle::hardReset()
 {
     switch (cpuModel) {
 
-        case CPUModel::MOS_6502: reset<CPUModel::MOS_6502>(); break;
-        case CPUModel::MOS_6507: reset<CPUModel::MOS_6507>(); break;
-        case CPUModel::MOS_6510: reset<CPUModel::MOS_6510>(); break;
-        case CPUModel::MOS_8502: reset<CPUModel::MOS_8502>(); break;
+        case CPUModel::MOS_6502: hardReset<CPUModel::MOS_6502>(); break;
+        case CPUModel::MOS_6507: hardReset<CPUModel::MOS_6507>(); break;
+        case CPUModel::MOS_6510: hardReset<CPUModel::MOS_6510>(); break;
+        case CPUModel::MOS_8502: hardReset<CPUModel::MOS_8502>(); break;
 
         default:
             fatalError;
@@ -326,7 +326,7 @@ Peddle::reset()
 }
 
 template <CPUModel C> void
-Peddle::reset()
+Peddle::hardReset()
 {
     clock = 0;
     next = fetch;
@@ -353,6 +353,25 @@ Peddle::reset()
     next = res_1;
 
     debugger.reset();
+}
+
+void
+Peddle::softReset()
+{
+    /* Emulate the release of the RES line. The registers (except SP, which
+     * decreases by 3 during the reset sequence) and the clock are kept, and
+     * the dummy reads of the reset sequence go to the current program
+     * counter. The interrupt detectors are kept, too. A detected NMI edge is
+     * cleared by the reset sequence (see res_5).
+     */
+    doNmi = false;
+    doIrq = false;
+
+    // The processor port pins become inputs (6510 and 8502)
+    reg.pport.direction = 0;
+
+    // Run the reset sequence (this also ends a JAM halt)
+    next = res_1;
 }
 
 void
@@ -437,8 +456,8 @@ Peddle::executeMicroInstruction()
              * If PEDDLE_EMULATE_JAM is enabled, the CPU halts as on real
              * hardware. It reads the byte behind the opcode, then $FFFF, $FFFE,
              * $FFFE, and $FFFF in every cycle from then on. Interrupts are
-             * ignored. Only a reset leaves the halt state (verified with
-             * perfect6502).
+             * ignored. Only a reset (hardReset() or softReset()) leaves the
+             * halt state (verified with perfect6502).
              */
         case JAM:
 
@@ -539,13 +558,29 @@ Peddle::executeMicroInstruction()
             IDLE_READ_IMPLIED
             CONTINUE
 
-        case res_3: case res_4: case res_5:
+        case res_3: case res_4:
 
             IDLE_PULL
             reg.sp--;
             CONTINUE
 
+        case res_5:
+
+            IDLE_PULL
+            reg.sp--;
+
+            /* Like the interrupt sequences, the reset sequence checks for
+             * hijacking. If an NMI edge has been detected, the sequence
+             * continues as an NMI sequence (with the reset vector). Its
+             * NMI latch is cleared at the end. Hence, all NMI edges up to
+             * this point are lost, even if the line stays low (verified with
+             * perfect6502).
+             */
+            if (edgeDetector.current()) { next = res_nmi_6; return; }
+            CONTINUE
+
         case res_6:
+        case res_nmi_6:
 
             READ_FROM(0xFFFC)
             SET_PCL(reg.d);
@@ -553,9 +588,11 @@ Peddle::executeMicroInstruction()
             CONTINUE
 
         case res_7:
+        case res_nmi_7:
 
             READ_FROM(0xFFFD)
             SET_PCH(reg.d);
+            if (next == res_nmi_7) edgeDetector.clear();
             reg.pc0 = reg.pc;
             next = fetch;
             didResetCPU();

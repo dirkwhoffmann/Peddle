@@ -405,7 +405,7 @@ enum MicroInstruction {
     res_1, res_2, res_3, res_4, res_5, res_6, res_7,
 
     // JAM halt (only used if PEDDLE_EMULATE_JAM is enabled)
-    JAM_3, JAM_4, JAM_5
+    JAM_3, JAM_4, JAM_5, res_nmi_6, res_nmi_7
 };
 
 namespace Async {

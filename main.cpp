@@ -65,7 +65,7 @@ int main(int argc, const char * argv[]) {
     ram[0xFFFD] = 0x06;
 
     // Reset the CPU and run the reset sequence
-    cpu.reset();
+    cpu.hardReset();
     cpu.execute();
 
     printf("Peddle - A MOS Technology 65xx CPU emulator\n\n");

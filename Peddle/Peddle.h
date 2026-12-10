@@ -45,7 +45,7 @@ inline constexpr int beta  = 1;
  *
  * CPU cpu;
  * cpu.setModel(CPUModel::MOS_6502);
- * cpu.reset();                  // Starts the reset sequence
+ * cpu.hardReset();              // Starts the reset sequence
  * cpu.execute();                // Runs the reset sequence
  * cpu.execute();                // Runs the first instruction
  * ```
@@ -135,7 +135,7 @@ protected:
     /* State flags
      * The flags mirror the debugger state (breakpoints, watchpoints,
      * instruction logging) and are maintained by the debugger. They are
-     * neither cleared by reset() nor part of the snapshot.
+     * neither cleared by a reset nor part of the snapshot.
      */
     isize flags = 0;
 
@@ -247,7 +247,7 @@ public:
 
     /** @brief Creates a CPU
      *
-     * The CPU emulates a 6510 by default (see setModel()). Call reset() before
+     * The CPU emulates a 6510 by default (see setModel()). Call hardReset() before
      * running it.
      */
     Peddle();
@@ -423,7 +423,7 @@ public:
     /** @brief Checks if the CPU is halted by a JAM instruction
      *
      * The CPU enters the halt state when it executes a JAM opcode and leaves it
-     * on reset(). While halted, execute() runs a single cycle per call. Always
+     * on hardReset() or softReset(). While halted, execute() runs a single cycle per call. Always
      * false if PEDDLE_EMULATE_JAM is disabled.
      */
     bool isHalted() const {
@@ -469,9 +469,30 @@ public:
      *
      * The registers are cleared and the reset sequence is started. It takes 7
      * cycles, reads the reset vector and leaves the stack pointer at $FD. The
-     * clock is set to 0.
+     * clock is set to 0, the interrupt lines and the RDY line are released,
+     * and the log buffer of the debugger is cleared.
      */
-    void reset();
+    void hardReset();
+
+    /** @brief Performs a soft reset (RES line)
+     *
+     * Emulates the release of the RES line. The current instruction is
+     * aborted, and the reset sequence is started. Unlike hardReset(), the
+     * function keeps the registers, the clock and the state of the interrupt
+     * lines. The reset sequence performs two dummy reads at the program
+     * counter and three at the stack, decreases the stack pointer by 3, sets
+     * the I flag and reads the reset vector. An NMI edge that is detected
+     * before the vector fetch (or during a JAM halt) is lost. On CPUs with a processor port, the port pins become inputs.
+     * The function also ends a JAM halt (see isHalted()).
+     *
+     * On the real chip, the reset sequence starts one cycle after the RES
+     * line has been released. The CPU's activity while RES is low is not
+     * emulated.
+     */
+    void softReset();
+
+    /// @brief Same as hardReset()
+    void reset() { hardReset(); }
 
     /** @brief Executes a single clock cycle
      *
@@ -530,7 +551,7 @@ public:
 
 protected:
 
-    template <CPUModel C> void reset();
+    template <CPUModel C> void hardReset();
     template <CPUModel C> void finishInstruction();
 
     // Called after the last microcycle has been completed
