@@ -17,6 +17,7 @@
 
 namespace peddle {
 
+/// @brief The version number of the library
 namespace Version {
 
 inline constexpr int major = 2;
@@ -26,6 +27,33 @@ inline constexpr int beta  = 1;
 
 }
 
+/** @brief A cycle-exact emulator of the MOS 6502, 6507, 6510 and 8502
+ *
+ * To use the emulator, subclass Peddle and implement the memory access
+ * functions read(), write() and readDasm() (see PeddleInterface.h). The
+ * optional delegates inform the application about events such as interrupts,
+ * breakpoints or a halted CPU.
+ *
+ * ```cpp
+ * class CPU : public peddle::Peddle {
+ *
+ *     u8 read(u16 addr) override { return mem[addr]; }
+ *     void write(u16 addr, u8 val) override { mem[addr] = val; }
+ *     u8 readDasm(u16 addr) const override { return mem[addr]; }
+ * };
+ *
+ * CPU cpu;
+ * cpu.setModel(CPUModel::MOS_6502);
+ * cpu.reset();                  // Starts the reset sequence
+ * cpu.execute();                // Runs the reset sequence
+ * cpu.execute();                // Runs the first instruction
+ * ```
+ *
+ * The emulator is cycle-exact. Applications that need to interleave the CPU
+ * with other components call executeCycle() (or executeMicroInstruction())
+ * once per cycle. Applications that don't, call execute() to run complete
+ * instructions.
+ */
 class Peddle {
 
     friend class Debugger;
@@ -72,8 +100,13 @@ protected:
 
 public:
 
+    /// @brief The debugger (breakpoints, watchpoints, stepping, instruction log)
     Debugger debugger = Debugger(*this);
+
+    /// @brief The disassembler (used by disassemble() and the debugger)
     Disassembler disassembler = Disassembler(*this);
+
+    /// @brief The symbol table (provides the labels for directive %l)
     SymbolTable symbolTable = SymbolTable();
 
 
@@ -83,13 +116,17 @@ public:
 
 public:
 
-    /* Elapsed clock cycles since power up.
+    /** @brief Elapsed clock cycles since power up
+     *
      * The clock is advanced by executeCycle(). Use getClock() and setClock()
      * to access it. Direct access is deprecated.
      */
     i64 clock;
 
+    /// @brief Returns the number of elapsed clock cycles
     i64 getClock() const { return clock; }
+
+    /// @brief Sets the clock
     void setClock(i64 val) { clock = val; }
 
 protected:
@@ -107,14 +144,15 @@ protected:
     // Pending read operation (used in PEDDLE_ASYNC_READS mode)
     Async::ReadTarget pendingRead {};
 
-    
+
     //
     // Registers
     //
 
 public:
 
-    /* The register set.
+    /** @brief The register set
+     *
      * Use the getters and setters (getPC(), setA(), getRegisters(), ...) to
      * access the registers. Direct access is deprecated.
      */
@@ -128,7 +166,7 @@ public:
 protected:
 
     /* Ready line (RDY)
-     * 
+     *
      * The variable is usually 0, indicating the RDY line is high. If the
      * variable differs from 0, the RDY line is considered low. In this case,
      * the CPU freezes on the next read (writes are unaffected). The variable
@@ -206,17 +244,26 @@ protected:
 
 public:
 
+    /** @brief Creates a CPU
+     *
+     * The CPU emulates a 6510 by default (see setModel()). Call reset() before
+     * running it.
+     */
     Peddle();
+
+    /// @brief Destroys the CPU
     virtual ~Peddle() = default;
 
-    // Returns or sets the instance ID
+    /// @brief Returns the instance ID
     isize getId() const { return id; }
+
+    /// @brief Assigns an instance ID (Peddle doesn't use the value itself)
     void setId(isize val) { id = val; }
 
-    // Returns the version number, e.g., "2.1b1"
+    /// @brief Returns the version number, e.g., "2.1b1"
     static std::string version();
 
-    // Returns the version number together with build information
+    /// @brief Returns the version number together with build information
     static std::string build();
 
 
@@ -226,13 +273,16 @@ public:
 
 public:
 
-    /* Serializes the internal state.
+    /** @brief Serializes the internal state
+     *
      * The function applies the worker to all state variables with operator
      * <<. The clock is not included, because applications usually treat it
      * separately (e.g., VirtualC64 keeps it on a soft reset). The state flags
      * are not included either. They are derived from the debugger state
      * (breakpoints, watchpoints, instruction logging), which is not part of
      * the snapshot, so they stay valid when a snapshot is restored.
+     *
+     * @param worker  An object implementing operator<< for all state types
      */
     template <class W> void serialize(W &worker)
     {
@@ -299,10 +349,10 @@ private:
 
 public:
 
-    // Selects the emulated CPU model
+    /// @brief Selects the emulated CPU model
     void setModel(CPUModel cpuModel);
 
-    // Returns the emulated CPU model
+    /// @brief Returns the emulated CPU model
     CPUModel getModel() const { return cpuModel; }
 
 
@@ -312,10 +362,10 @@ public:
 
 public:
 
-    // Informs whether the selected CPU model has a processor port
+    /// @brief Checks whether the CPU model has a processor port (6510 and 8502)
     bool hasProcessorPort() const;
 
-    // Returns the address bus mask for this CPU model
+    /// @brief Returns the address bus mask of the CPU model ($1FFF for the 6507, $FFFF otherwise)
     u16 getAddrMask() const;
 
 protected:
@@ -325,12 +375,15 @@ protected:
 
 public:
 
-    // Returns true if the next cycle marks the beginning of an instruction
+    /// @brief Checks whether the next cycle fetches an opcode (i.e., starts an instruction)
     bool inFetchPhase() const { return next == fetch; }
 
-    /* Continues execution at the specified address.
+    /** @brief Continues execution at the specified address
+     *
      * The current instruction (or interrupt or reset sequence) is aborted,
      * and the CPU fetches the next opcode from the specified address.
+     *
+     * @param addr  The address of the next instruction
      */
     void jump(u16 addr);
 
@@ -340,13 +393,17 @@ public:
     //
 
 public:
-    
-    // Returns the length of an instruction in bytes
+
+    /// @brief Returns the length of the instruction at the given address in bytes
     isize instrLength(u16 addr) const;
+
+    /// @brief Returns the length of an instruction with the given opcode in bytes
     isize getLengthOfInstruction(u8 opcode) const;
+
+    /// @brief Returns the length of the instruction that is currently executed
     isize getLengthOfCurrentInstruction() const;
 
-    // Returns the address of the instruction following the current one
+    /// @brief Returns the address of the instruction following the current one
     u16 getAddressOfNextInstruction() const;
 
 
@@ -356,13 +413,16 @@ public:
 
 public:
 
-    /* Performs a hard reset (power up). The registers are cleared and the
-     * reset sequence is started. It takes 7 cycles, reads the reset vector
-     * and leaves the stack pointer at $FD.
+    /** @brief Performs a hard reset (power up)
+     *
+     * The registers are cleared and the reset sequence is started. It takes 7
+     * cycles, reads the reset vector and leaves the stack pointer at $FD. The
+     * clock is set to 0.
      */
     void reset();
 
-    /* Executes a single clock cycle.
+    /** @brief Executes a single clock cycle
+     *
      * The function advances the clock and runs one microinstruction. The
      * clock is advanced first, so the microinstruction sees the number of the
      * current cycle.
@@ -370,7 +430,8 @@ public:
     void executeCycle();
     template <CPUModel C> void executeCycle();
 
-    /* Runs the next microinstruction without advancing the clock.
+    /** @brief Runs the next microinstruction without advancing the clock
+     *
      * This is the low-level variant of executeCycle() for applications that
      * advance the clock themselves, e.g., to update other components with the
      * new cycle number before the CPU runs. The clock has to be advanced
@@ -379,7 +440,8 @@ public:
     void executeMicroInstruction();
     template <CPUModel C> void executeMicroInstruction();
 
-    /* Executes a single instruction.
+    /** @brief Executes a single instruction
+     *
      * The function runs the CPU up to the next fetch phase. If called in the
      * middle of an instruction (or an interrupt or reset sequence), it
      * completes the instruction or sequence.
@@ -389,24 +451,28 @@ public:
     i64 execute();
     template <CPUModel C> i64 execute();
 
-    /* Executes instructions for a given number of cycles.
+    /** @brief Executes instructions for a given number of cycles
+     *
      * Since the CPU only stops at instruction boundaries, the number of
      * cycles that actually elapse may exceed the budget by the duration of
      * the last instruction.
      *
+     * @param cycles  The cycle budget
      * @return The number of cycles that have elapsed
      */
     i64 execute(i64 cycles);
 
-    /* Executes instructions until the clock reaches a specific value.
+    /** @brief Executes instructions until the clock reaches a specific value
+     *
      * Like execute(i64), the function may overshoot by the duration of the
      * last instruction.
      *
+     * @param cycle  The target clock value
      * @return The number of cycles that have elapsed
      */
     i64 executeUntil(i64 cycle);
 
-    // Executes the CPU until the fetch phase is reached
+    /// @brief Executes cycles until the fetch phase is reached (does nothing in the fetch phase)
     void finishInstruction();
 
 protected:
@@ -424,17 +490,26 @@ protected:
 
 public:
 
-    // Pulls down a line
+    /** @brief Pulls down an interrupt line or the RDY line
+     *
+     * Each line is driven by multiple sources. A source is identified by a
+     * bit in the mask. The line is low as long as at least one source pulls
+     * it down.
+     *
+     * @param mask  The bit(s) identifying the source(s)
+     */
     void pullDownNmiLine(u8 mask);
     void pullDownIrqLine(u8 mask);
     void pullDownRdyLine(u8 mask);
 
-    // Releases a line
+    /** @brief Releases an interrupt line or the RDY line
+     *  @param mask  The bit(s) identifying the source(s) (see pullDownNmiLine())
+     */
     void releaseNmiLine(u8 mask);
     void releaseIrqLine(u8 mask);
     void releaseRdyLine(u8 mask);
 
-    // Checks the status of a line
+    /// @brief Returns the sources currently pulling down a line (0 = line is high)
     u8 getNmiLine() const { return nmiLine; }
     u8 getIrqLine() const { return irqLine; }
     u8 getRdyLine() const { return rdyLine; }
@@ -446,7 +521,8 @@ public:
 
 public:
 
-    /* Returns the frozen program counter.
+    /** @brief Returns or sets the frozen program counter
+     *
      * Variable pc0 matches the value of the program counter when the CPU
      * starts to execute an instruction. In contrast to the real program
      * counter, the value isn't changed until the CPU starts to process the
@@ -457,28 +533,34 @@ public:
     u16 getPC0() const { return reg.pc0; }
     void setPC0(u16 val) { reg.pc0 = val; }
 
-    /* Returns or sets the program counter.
+    /** @brief Returns or sets the program counter
+     *
      * setPC() only changes the register. To continue execution at another
      * address, use jump().
      */
     u16 getPC() const { return reg.pc; }
     void setPC(u16 val) { reg.pc = val; }
 
+    /// @brief Returns or sets the stack pointer
     u8 getSP() const { return reg.sp; }
     void setSP(u8 val) { reg.sp = val; }
 
+    /// @brief Returns or sets the accumulator
     u8 getA() const { return reg.a; }
     void setA(u8 val) { reg.a = val; }
 
+    /// @brief Returns or sets the X register
     u8 getX() const { return reg.x; }
     void setX(u8 val) { reg.x = val; }
 
+    /// @brief Returns or sets the Y register
     u8 getY() const { return reg.y; }
     void setY(u8 val) { reg.y = val; }
 
-    // Grants read access to the complete register set
+    /// @brief Grants read access to the complete register set
     const Registers &getRegisters() const { return reg; }
 
+    /// @brief Returns or sets a single flag of the status register
     bool getN() const { return reg.sr.n; }
     void setN(bool value) { reg.sr.n = value; }
 
@@ -500,13 +582,72 @@ public:
     bool getC() const { return reg.sr.c; }
     void setC(bool value) { reg.sr.c = value; }
 
+    /** @brief Returns or sets the status register
+     *
+     * Bit 5 always reads as 1. Bit 4 (B) is stored like the other flags.
+     */
     u8 getP() const;
     void setP(u8 p);
 
 private:
-    
+
     u8 getPWithClearedB() const;
     void setPWithoutB(u8 p);
+
+
+    //
+    // Disassembling (PeddleDisassembler.cpp)
+    //
+
+public:
+
+    /// @brief Returns the visual style of the disassembler output
+    const DasmStyle &getDasmStyle() const { return disassembler.getStyle(); }
+
+    /** @brief Sets the visual style of the disassembler output
+     *
+     * @param style  The new style
+     * @throws std::runtime_error if a number format has no prefix (nullptr)
+     *         or a radix other than 10 or 16
+     */
+    void setDasmStyle(const DasmStyle &style);
+
+    /** @brief Disassembles an instruction according to a format string
+     *
+     * The following directives are supported:
+     *
+     *   %p  Instruction address
+     *   %b  Instruction bytes
+     *   %i  Instruction
+     *   %f  Status register flags
+     *   %a  Accumulator
+     *   %x  X register
+     *   %y  Y register
+     *   %s  Stack pointer
+     *   %l  Label of the instruction address (see symbolTable)
+     *
+     * A number in front of a directive pads the output with spaces to the
+     * given width. The register directives print the current register values.
+     * All other characters are copied to the output.
+     *
+     * Addresses, instruction bytes and registers are formatted with the data
+     * number format, the instruction with the instruction number format of
+     * the disassembler style (see setDasmStyle()). The instruction bytes are
+     * fetched with readDasm().
+     *
+     * Example:
+     * ```cpp
+     * int len;
+     * std::string s = cpu.disassemble("%p: %8b %i", cpu.getPC(), &len);
+     * ```
+     *
+     * @param fmt   The format string
+     * @param addr  The address of the instruction
+     * @param len   If provided, receives the length of the instruction in bytes
+     * @return The formatted text
+     * @throws std::runtime_error if the format string is invalid
+     */
+    std::string disassemble(const std::string &fmt, u16 addr, int *len = nullptr) const;
 
 
     //
@@ -529,7 +670,7 @@ private:
 
     template <CPUModel C> u16 readDasm(u16 addr) const;
 
-    
+
     //
     // Interfacing with the application (PeddleInterface.h)
     //
@@ -538,7 +679,12 @@ private:
 
 public:
 
-    // Feeds the result of an asynchronous read operation into the CPU
+    /** @brief Feeds the result of an asynchronous read operation into the CPU
+     *
+     * Only used if PEDDLE_ASYNC_READS is enabled.
+     *
+     * @param value  The value read from memory
+     */
     void concludeRead(u8 value);
 
 

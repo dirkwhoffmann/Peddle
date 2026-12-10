@@ -39,12 +39,11 @@ public:
 
     void dump()
     {
-        char instr[64];
-        (void)disassembler.disassemble(instr, getPC0());
+        auto instr = disassemble("%i", getPC0());
 
         printf("%04X %02X %02X %02X %02X %02X  %d%d1%d%d%d%d%d %-15s",
                getPC0(), getP(), getA(), getX(), getY(), getSP(),
-               getN(), getV(), getB(), getD(), getI(), getZ(), getC(), instr
+               getN(), getV(), getB(), getD(), getI(), getZ(), getC(), instr.c_str()
                );
 
         for (int i = 0; i < 10; i++) {
@@ -77,14 +76,10 @@ int main(int argc, const char * argv[]) {
 
 
     // Disassemble the program
-    u16 len;
-    char instr[64], bytes[64];
+    int len;
     for (u16 addr = 0x600; addr < 0x600 + sizeof(prog); addr += len) {
 
-        len = (u16)cpu.disassembler.disassemble(instr, addr);
-        cpu.disassembler.dumpBytes(bytes, addr, len);
-
-        printf("%04X: %-10s %s\n", addr, bytes, instr);
+        printf("%s\n", cpu.disassemble("%p: %10b %i", addr, &len).c_str());
     }
 
     printf("\nInstruction trace:\n\n");

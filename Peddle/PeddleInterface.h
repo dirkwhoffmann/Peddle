@@ -42,7 +42,7 @@
 
 protected:
 
-/* Reads a byte from memory
+/** @brief Reads a byte from memory
  *
  * The address is masked with getAddrMask(). Accesses to the processor port
  * (addresses 0 and 1 on CPUs with a port) are handled by the CPU and don't
@@ -53,14 +53,14 @@ protected:
  */
 PEDDLE_REQUIRED(u8 read(u16 addr))
 
-/* Writes a byte into memory
+/** @brief Writes a byte into memory
  *
  * @param addr  The address (see read())
  * @param val   The value to write
  */
 PEDDLE_REQUIRED(void write(u16 addr, u8 val))
 
-/* Reads a byte from memory for disassembly purposes
+/** @brief Reads a byte from memory for disassembly purposes
  *
  * The disassembler and the debugger use this function to fetch instruction
  * bytes. It must not cause side effects (e.g., when I/O registers are read).
@@ -76,7 +76,7 @@ PEDDLE_REQUIRED(u8 readDasm(u16 addr) const)
 
 public:
 
-/* Reads the port register or the port direction register
+/** @brief Reads the port register or the port direction register
  *
  * The port register combines the output bits (direction bit set) with the
  * bits provided by externalPortBits() (direction bit cleared).
@@ -86,13 +86,13 @@ PEDDLE_DEFAULT(u8 readPort() const,
                       (externalPortBits() & ~reg.pport.direction);)
 PEDDLE_DEFAULT(u8 readPortDir() const, return reg.pport.direction;)
 
-// Writes the port register or the port direction register
+/// @brief Writes the port register or the port direction register
 PEDDLE_DEFAULT(void writePort(u8 val), reg.pport.data = val;)
 PEDDLE_DEFAULT(void writePortDir(u8 val), reg.pport.direction = val;)
 
 protected:
 
-/* Provides the external port bits
+/** @brief Provides the external port bits
  *
  * These bits are visible in readPort() for all port bits that are configured
  * as inputs. The default implementation returns 0.
@@ -104,14 +104,14 @@ PEDDLE_DEFAULT(u8 externalPortBits() const, return 0;)
 // State delegates
 //
 
-/* Informs the application that the reset sequence has completed
+/** @brief Informs the application that the reset sequence has completed
  *
  * The CPU calls this function after reading the reset vector. The next cycle
  * fetches the first opcode.
  */
 PEDDLE_DELEGATE(void didResetCPU())
 
-/* Informs the application that the CPU has executed a JAM instruction
+/** @brief Informs the application that the CPU has executed a JAM instruction
  *
  * On a real CPU, JAM halts the processor until the next reset. Peddle only
  * informs the application, which is expected to stop the emulation.
@@ -123,13 +123,13 @@ PEDDLE_DELEGATE(void didHaltCPU())
 // Interrupt delegates
 //
 
-/* Informs the application that an interrupt sequence is about to start
+/** @brief Informs the application that an interrupt sequence is about to start
  *
  * @param source  IntSource::IRQ or IntSource::NMI
  */
 PEDDLE_DELEGATE(void willInterrupt(IntSource source))
 
-/* Informs the application that an interrupt sequence has completed
+/** @brief Informs the application that an interrupt sequence has completed
  *
  * The CPU calls this function after reading the interrupt vector. If an NMI
  * takes over an IRQ sequence, the vector is the one of the NMI.
@@ -144,19 +144,19 @@ PEDDLE_DELEGATE(void didJumpToVector(u16 vector, u16 addr))
 // Debugger delegates
 //
 
-/* Informs the application that a breakpoint has been reached
+/** @brief Informs the application that a breakpoint has been reached
  *
  * @param addr  The address of the breakpoint
  */
 PEDDLE_DELEGATE(void didReachBreakpoint(u16 addr))
 
-/* Informs the application that a watchpoint has been reached
+/** @brief Informs the application that a watchpoint has been reached
  *
  * @param addr  The accessed memory address
  */
 PEDDLE_DELEGATE(void didReachWatchpoint(u16 addr))
 
-/* Informs the application that a soft stop has been reached
+/** @brief Informs the application that a soft stop has been reached
  *
  * Soft stops are set by Debugger::stepInto() and Debugger::stepOver().
  *
@@ -164,10 +164,10 @@ PEDDLE_DELEGATE(void didReachWatchpoint(u16 addr))
  */
 PEDDLE_DELEGATE(void didReachSoftstop(u16 addr))
 
-// Informs the application that an instruction has been logged
+/// @brief Informs the application that an instruction has been logged
 PEDDLE_DELEGATE(void didLogInstruction())
 
-/* Informs the application that the debugger has changed the program counter
+/** @brief Informs the application that the debugger has changed the program counter
  *
  * @param addr  The new program counter
  */
