@@ -94,7 +94,7 @@ template bool Peddle::hasProcessorPort<CPUModel::MOS_6510>() const;
 template bool Peddle::hasProcessorPort<CPUModel::MOS_8502>() const;
 
 u16
-Peddle::addrMask() const
+Peddle::getAddrMask() const
 {
     switch (cpuModel) {
 

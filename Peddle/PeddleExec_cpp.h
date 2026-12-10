@@ -293,7 +293,7 @@ Peddle::getLengthOfInstruction(u8 opcode) const
 }
 
 isize
-Peddle::getLengthOfInstructionAt(u16 addr) const
+Peddle::instrLength(u16 addr) const
 {
     return getLengthOfInstruction(readDasm(addr));
 }
@@ -301,7 +301,7 @@ Peddle::getLengthOfInstructionAt(u16 addr) const
 isize
 Peddle::getLengthOfCurrentInstruction() const
 {
-    return getLengthOfInstructionAt(getPC0());
+    return instrLength(getPC0());
 }
 
 u16

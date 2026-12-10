@@ -32,12 +32,13 @@ class Peddle {
     friend class Disassembler;
     friend class Breakpoints;
     friend class Watchpoints;
+    friend class StrWriter;
 
     //
     // Static lookup tables
     //
 
-public:
+protected:
 
     // Table storing the first microinstruction for each opcode
     static MicroInstruction actionFunc[256];
@@ -213,13 +214,15 @@ public:
     /* Serializes the internal state.
      * The function applies the worker to all state variables with operator
      * <<. The clock is not included, because applications usually treat it
-     * separately (e.g., VirtualC64 keeps it on a soft reset).
+     * separately (e.g., VirtualC64 keeps it on a soft reset). The state flags
+     * are not included either. They are derived from the debugger state
+     * (breakpoints, watchpoints, instruction logging), which is not part of
+     * the snapshot, so they stay valid when a snapshot is restored.
      */
     template <class W> void serialize(W &worker)
     {
         worker
 
-        << flags
         << next
         << pendingRead
 
@@ -296,12 +299,16 @@ public:
 
     // Informs whether the selected CPU model has a processor port
     bool hasProcessorPort() const;
-    template <CPUModel C> bool hasProcessorPort() const;
 
     // Returns the address bus mask for this CPU model
-    u16 getAddrMask() const { return addrMask(); }
-    u16 addrMask() const;
+    u16 getAddrMask() const;
+
+protected:
+
+    template <CPUModel C> bool hasProcessorPort() const;
     template <CPUModel C> u16 addrMask() const;
+
+public:
 
     // Returns true if the next cycle marks the beginning of an instruction
     bool inFetchPhase() const { return next == fetch; }
@@ -320,9 +327,8 @@ public:
 public:
     
     // Returns the length of an instruction in bytes
-    isize instrLength(u16 addr) const { return getLengthOfInstructionAt(addr); }
+    isize instrLength(u16 addr) const;
     isize getLengthOfInstruction(u8 opcode) const;
-    isize getLengthOfInstructionAt(u16 addr) const;
     isize getLengthOfCurrentInstruction() const;
 
     // Returns the address of the instruction following the current one
@@ -340,7 +346,6 @@ public:
      * and leaves the stack pointer at $FD.
      */
     void reset();
-    template <CPUModel C> void reset();
 
     /* Executes a single clock cycle.
      * The function advances the clock and runs one microinstruction. The
@@ -388,9 +393,11 @@ public:
 
     // Executes the CPU until the fetch phase is reached
     void finishInstruction();
-    template <CPUModel C> void finishInstruction();
 
 protected:
+
+    template <CPUModel C> void reset();
+    template <CPUModel C> void finishInstruction();
 
     // Called after the last microcycle has been completed
     template <CPUModel C> void done();
