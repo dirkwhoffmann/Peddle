@@ -503,6 +503,33 @@ public:
     void executeCycle();
     template <CPUModel C> void executeCycle();
 
+    /** @brief Executes a single clock cycle with a first clock phase
+     *
+     * The function advances the clock, calls phase1, and runs one
+     * microinstruction. phase1 emulates the activity of other components in
+     * the first clock phase of the cycle (o2 low), e.g., a video chip that
+     * changes the RDY line. Line changes made in phase1 are time-stamped with
+     * the current cycle, which is the order the RDY-related effects require
+     * (see releaseRdyLine()).
+     *
+     * Note: Interrupt line changes made in phase1 are seen one cycle later
+     * than changes made before calling executeCycle(), because the CPU sees
+     * changes of the interrupt lines with a delay of one cycle.
+     *
+     * Example:
+     * @code
+     * cpu.executeCycle([&]() { vic.updateBA(); });
+     * @endcode
+     *
+     * @param phase1  A callable without arguments
+     */
+    template <typename F> void executeCycle(F &&phase1) {
+
+        clock++;
+        phase1();
+        executeMicroInstruction();
+    }
+
     /** @brief Runs the next microinstruction without advancing the clock
      *
      * This is the low-level variant of executeCycle() for applications that
@@ -583,10 +610,14 @@ public:
      * bus. Some effects depend on whether a cycle has been stalled (e.g., the
      * dummy read of a page-crossing indexed access and the unstable
      * instructions SHA, SHX, SHY and TAS). They require that RDY changes are
-     * time-stamped with the cycle in which the CPU sees them first: Advance
-     * the clock (setClock()), change the line, and call
+     * time-stamped with the cycle in which the CPU sees them first. Hence,
+     * change the line in the first clock phase of executeCycle(F&&), or
+     * advance the clock yourself (setClock()), change the line, and call
      * executeMicroInstruction(). This is how a C64 emulator drives the line
-     * (the VICII changes BA in the first clock phase of a cycle).
+     * (the VICII changes BA in the first clock phase of a cycle). Changes
+     * made between calls of executeCycle() are time-stamped with the previous
+     * cycle. The CPU stalls correctly, but the effects mentioned above don't
+     * occur.
      */
     void releaseNmiLine(u8 mask);
     void releaseIrqLine(u8 mask);

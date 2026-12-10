@@ -379,38 +379,37 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
 
         // The halt state reads $FFFF permanently, which is no vector fetch
         lastVectorRead = haltCycles < 0 && !n.write && (n.addr == 0xFFFF || n.addr == 0xFFFC || n.addr == 0xFFFD);
-        /* Drive the RDY line the way VirtualC64 does: The clock is advanced
-         * first, then the VICII changes the line (first clock phase), and the
-         * CPU executes the cycle (second clock phase). Peddle stalls a read
-         * cycle if RDY is low in this cycle. Changes of the RDY line are
-         * time-stamped with the current cycle, which is required by the
-         * RDY-related effects in the microcode.
+        /* Drive the RDY line the way VirtualC64 does: The VICII changes the
+         * line in the first clock phase of the cycle, and the CPU executes the
+         * cycle in the second clock phase. Peddle stalls a read cycle if RDY
+         * is low in this cycle.
          */
-        cpu.setClock(cpu.getClock() + 1);
-        if (opt.rdy && !booting) {
+        cpu.executeCycle([&]() {
 
-            // Short stalls and, sometimes, long ones like a C64 bad line (40 cycles)
-            /* Known difference: If RDY stalls the fetch of the high byte of an
-             * interrupt or reset vector, the netlist clears the NMI latch in
-             * the first stalled cycle and keeps polling NMI. An NMI that
-             * arrives during the stall is taken right after the sequence.
-             * Peddle clears the latch when the cycle is executed. Hence,
-             * RDY isn't pulled down in this cycle when NMIs are tested.
-             */
-            bool vectorHigh = lastRead == 0xFFFA || lastRead == 0xFFFC || lastRead == 0xFFFE;
+            if (opt.rdy && !booting) {
 
-            if (rdyHold == 0 && pins() % 48 == 0) {
-                if (opt.nmi && vectorHigh) {
-                    stats.known["RDY not pulled during vector fetch"]++;
-                } else {
-                    rdyHold = pins() % 4 == 0 ? 40 + int(pins() % 4) : 1 + int(pins() % 8);
-                    cpu.pullDownRdyLine(1); history.push_back("--- RDY low");
+                /* Known difference: If RDY stalls the fetch of the high byte
+                 * of an interrupt or reset vector, the netlist clears the NMI
+                 * latch in the first stalled cycle and keeps polling NMI. An
+                 * NMI that arrives during the stall is taken right after the
+                 * sequence. Peddle clears the latch when the cycle is
+                 * executed. Hence, RDY isn't pulled down in this cycle when
+                 * NMIs are tested.
+                 */
+                bool vectorHigh = lastRead == 0xFFFA || lastRead == 0xFFFC || lastRead == 0xFFFE;
+
+                if (rdyHold == 0 && pins() % 48 == 0) {
+                    if (opt.nmi && vectorHigh) {
+                        stats.known["RDY not pulled during vector fetch"]++;
+                    } else {
+                        // Short stalls and, sometimes, long ones like a C64 bad line (40 cycles)
+                        rdyHold = pins() % 4 == 0 ? 40 + int(pins() % 4) : 1 + int(pins() % 8);
+                        cpu.pullDownRdyLine(1); history.push_back("--- RDY low");
+                    }
                 }
+                else if (rdyHold > 0 && --rdyHold == 0) { cpu.releaseRdyLine(1); history.push_back("--- RDY high"); }
             }
-            else if (rdyHold > 0 && --rdyHold == 0) { cpu.releaseRdyLine(1); history.push_back("--- RDY high"); }
-        }
-
-        cpu.executeMicroInstruction();
+        });
         stats.cycles++;
 
         /* While RDY is low, Peddle skips read cycles without a bus access. The
