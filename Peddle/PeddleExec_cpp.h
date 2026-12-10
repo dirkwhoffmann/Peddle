@@ -178,6 +178,9 @@ doNmi |= (edgeDetector.delayed() != 0);
 #define PAGE_BOUNDARY_CROSSED reg.ovl
 #define FIX_ADDR_HI reg.adh++;
 
+// Informs the application about a non-sequential change of the program counter
+#define NOTIFY_PC if constexpr (PEDDLE_NOTIFY_PC) didChangePC(reg.pc);
+
 #define CONTINUE next = (MicroInstruction)((int)next+1); return;
 #define DONE     done<C>(); return;
 
@@ -290,7 +293,7 @@ Peddle::sbcBcd(u8 op)
 }
 
 isize
-Peddle::getLengthOfInstruction(u8 opcode) const
+Peddle::lengthOf(u8 opcode) const
 {
     switch(addressingMode[opcode]) {
 
@@ -317,19 +320,31 @@ Peddle::getLengthOfInstruction(u8 opcode) const
 isize
 Peddle::instrLength(u16 addr) const
 {
-    return getLengthOfInstruction(readDasm(addr));
-}
-
-isize
-Peddle::getLengthOfCurrentInstruction() const
-{
-    return instrLength(getPC0());
+    return lengthOf(readDasm(addr));
 }
 
 u16
 Peddle::getAddressOfNextInstruction() const
 {
-    return (u16)(getPC0() + getLengthOfCurrentInstruction());
+    return (u16)(getPC0() + instrLength(getPC0()));
+}
+
+void
+Peddle::clearState()
+{
+    clock = 0;
+    next = fetch;
+    pendingRead = { };
+    rdyLine = 0;
+    rdyLineUp = 0;
+    rdyLineDown = 0;
+    nmiLine = 0;
+    irqLine = 0;
+    edgeDetector.reset(0);
+    levelDetector.reset(0);
+    doNmi = false;
+    doIrq = false;
+    reg = { };
 }
 
 void
@@ -350,19 +365,11 @@ Peddle::hardReset()
 template <CPUModel C> void
 Peddle::hardReset()
 {
-    clock = 0;
-    next = fetch;
-    rdyLine = 0;
-    rdyLineUp = 0;
-    rdyLineDown = 0;
-    nmiLine = 0;
-    irqLine = 0;
-    edgeDetector.reset(0);
-    levelDetector.reset(0);
-    doNmi = false;
-    doIrq = false;
+    // Restore the power-up state, but keep the clock
+    auto cycle = clock;
+    clearState();
+    clock = cycle;
 
-    reg = { };
     reg.pport.data = 0xFF;
     setB(1);
     setI(1);
@@ -565,6 +572,7 @@ Peddle::executeMicroInstruction()
             SET_PCH(reg.d);
             RECHECK_NMI
             didJumpToVector(0xFFFE, reg.pc);
+            NOTIFY_PC
             DONE
             
             //
@@ -615,6 +623,7 @@ Peddle::executeMicroInstruction()
             READ_FROM(0xFFFD)
             SET_PCH(reg.d);
             if (next == res_nmi_7) edgeDetector.clear();
+            NOTIFY_PC
             reg.pc0 = reg.pc;
             next = fetch;
             didResetCPU();
@@ -661,6 +670,7 @@ Peddle::executeMicroInstruction()
              */
             edgeDetector.clear();
             didJumpToVector(0xFFFA, reg.pc);
+            NOTIFY_PC
             DONE
 
             //
@@ -952,6 +962,7 @@ Peddle::executeMicroInstruction()
             IDLE_READ_IMPLIED
             u8 pc_hi = HI_BYTE(reg.pc);
             reg.pc += (i8)reg.d;
+            NOTIFY_PC
             
             if (unlikely(pc_hi != HI_BYTE(reg.pc))) {
                 next = (reg.d & 0x80) ? branch_3_underflow : branch_3_overflow;
@@ -1310,6 +1321,7 @@ Peddle::executeMicroInstruction()
             doNmi = false; // Only the level detector is polled here. This is
             // the reason why only IRQs can be triggered right
             // after a BRK command, but not NMIs.
+            NOTIFY_PC
             DONE
             
         case BRK_nmi_4: // Unused (kept to preserve the enum values)
@@ -1330,6 +1342,7 @@ Peddle::executeMicroInstruction()
             SET_PCH(reg.d);
             edgeDetector.clear();
             POLL_INT
+            NOTIFY_PC
             DONE
 
             
@@ -1744,6 +1757,7 @@ Peddle::executeMicroInstruction()
             FETCH_ADDR_HI
             reg.pc = LO_HI(reg.adl, reg.adh);
             POLL_INT
+            NOTIFY_PC
             DONE
 
         case JMP_abs_ind:
@@ -1768,6 +1782,7 @@ Peddle::executeMicroInstruction()
             READ_FROM_ADDRESS
             SET_PCH(reg.d);
             POLL_INT
+            NOTIFY_PC
             DONE
 
             
@@ -1803,6 +1818,7 @@ Peddle::executeMicroInstruction()
             FETCH_ADDR_HI
             reg.pc = LO_HI(reg.adl, reg.adh);
             POLL_INT
+            NOTIFY_PC
             DONE
 
             
@@ -2285,6 +2301,7 @@ Peddle::executeMicroInstruction()
             
             PULL_PCH
             POLL_INT
+            NOTIFY_PC
             DONE
 
 
@@ -2316,6 +2333,7 @@ Peddle::executeMicroInstruction()
             
             IDLE_READ_IMMEDIATE
             POLL_INT
+            NOTIFY_PC
             DONE
 
             

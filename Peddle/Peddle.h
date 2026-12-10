@@ -115,14 +115,12 @@ public:
     // Internal state
     //
 
-public:
+protected:
 
-    /** @brief Elapsed clock cycles since power up
-     *
-     * The clock is advanced by executeCycle(). Use getClock() and setClock()
-     * to access it. Direct access is deprecated.
-     */
+    // Elapsed clock cycles since power up
     i64 clock;
+
+public:
 
     /// @brief Returns the number of elapsed clock cycles
     i64 getClock() const { return clock; }
@@ -150,13 +148,9 @@ protected:
     // Registers
     //
 
-public:
+protected:
 
-    /** @brief The register set
-     *
-     * Use the getters and setters (getPC(), setA(), getRegisters(), ...) to
-     * access the registers. Direct access is deprecated.
-     */
+    // The register set (see getRegisters() and the register accessors)
     Registers reg;
 
 
@@ -449,14 +443,19 @@ public:
     /// @brief Returns the length of the instruction at the given address in bytes
     isize instrLength(u16 addr) const;
 
-    /// @brief Returns the length of an instruction with the given opcode in bytes
-    isize getLengthOfInstruction(u8 opcode) const;
+    /// @brief Deprecated. Use getInstrInfo(opcode).length
+    isize getLengthOfInstruction(u8 opcode) const { return lengthOf(opcode); }
 
-    /// @brief Returns the length of the instruction that is currently executed
-    isize getLengthOfCurrentInstruction() const;
+    /// @brief Deprecated. Use instrLength(getPC0())
+    isize getLengthOfCurrentInstruction() const { return instrLength(getPC0()); }
 
     /// @brief Returns the address of the instruction following the current one
     u16 getAddressOfNextInstruction() const;
+
+protected:
+
+    // Returns the length of an instruction with the given opcode in bytes
+    isize lengthOf(u8 opcode) const;
 
 
     //
@@ -465,12 +464,25 @@ public:
 
 public:
 
+    /** @brief Restores the power-up state
+     *
+     * All state items get their initial values. This includes the clock,
+     * which is set to 0. The registers are cleared, the interrupt lines and
+     * the RDY line are released, and the CPU is put into the fetch phase. The
+     * configuration and the debugger are not affected. Applications usually
+     * call hardReset() afterwards to run the reset sequence.
+     */
+    void clearState();
+
     /** @brief Performs a hard reset (power up)
      *
-     * The registers are cleared and the reset sequence is started. It takes 7
-     * cycles, reads the reset vector and leaves the stack pointer at $FD. The
-     * clock is set to 0, the interrupt lines and the RDY line are released,
-     * and the log buffer of the debugger is cleared.
+     * Restores the power-up state like clearState(), except for the clock,
+     * and starts the reset sequence. The sequence takes 7 cycles, reads the
+     * reset vector and leaves the stack pointer at $FD. Furthermore, the log
+     * buffer of the debugger is cleared.
+     *
+     * The clock is not cleared. It keeps counting from its current value. Use
+     * clearState() or setClock() to change it.
      */
     void hardReset();
 
@@ -482,8 +494,9 @@ public:
      * lines. The reset sequence performs two dummy reads at the program
      * counter and three at the stack, decreases the stack pointer by 3, sets
      * the I flag and reads the reset vector. An NMI edge that is detected
-     * before the vector fetch (or during a JAM halt) is lost. On CPUs with a processor port, the port pins become inputs.
-     * The function also ends a JAM halt (see isHalted()).
+     * before the vector fetch (or during a JAM halt) is lost. On CPUs with a
+     * processor port, the port pins become inputs. The function also ends a
+     * JAM halt (see isHalted()).
      *
      * On the real chip, the reset sequence starts one cycle after the RES
      * line has been released. The CPU's activity while RES is low is not

@@ -456,7 +456,7 @@ public:
 
     /** @brief Continues program execution at the specified address
      *
-     * Calls Peddle::jump() and informs the application with didChangePC().
+     * Same as Peddle::jump().
      *
      * @param addr  The address of the next instruction
      */

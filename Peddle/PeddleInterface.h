@@ -172,7 +172,15 @@ PEDDLE_DELEGATE(void didReachSoftstop(u16 addr))
  */
 PEDDLE_DELEGATE(void didLogInstruction(const RecordedInstruction &entry))
 
-/** @brief Informs the application that the debugger has changed the program counter
+/** @brief Informs the application about a non-sequential change of the PC
+ *
+ * The function is called when the program counter has been loaded with a new
+ * value: by JMP, JSR, RTS, RTI, a taken branch, an interrupt, BRK, the reset
+ * sequence, and jump().
+ *
+ * @note  Only called if the option PEDDLE_NOTIFY_PC is enabled.
+ * @note  With PEDDLE_ASYNC_READS, the reported address is incomplete if the
+ *        new PC depends on a read that hasn't been concluded yet.
  *
  * @param addr  The new program counter
  */

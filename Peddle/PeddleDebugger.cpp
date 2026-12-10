@@ -398,7 +398,6 @@ void
 Debugger::jump(u16 addr)
 {
     cpu.jump(addr);
-    cpu.didChangePC(addr);
 }
 
 }

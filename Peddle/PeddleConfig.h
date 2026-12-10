@@ -53,10 +53,10 @@
  * transitional cycles, the CPU reads address $FFFF in every cycle. Interrupts
  * are ignored, and only a reset brings the CPU back to life. When this option
  * is enabled, Peddle emulates this behavior: The CPU stays halted until
- * hardReset() or softReset() is called, isHalted() returns true, and execute() runs a single cycle per
- * call. When disabled, Peddle informs the application with didHaltCPU() and
- * continues with the next instruction, leaving it to the application to stop
- * the emulation.
+ * hardReset() or softReset() is called, isHalted() returns true, and execute()
+ * runs a single cycle per call. When disabled, Peddle informs the application
+ * with didHaltCPU() and continues with the next instruction, leaving it to the
+ * application to stop the emulation.
  *
  * Enable to improve accuracy, disable to let the application handle JAM.
  */
@@ -112,4 +112,16 @@
  */
 #ifndef PEDDLE_ASYNC_READS
 #define PEDDLE_ASYNC_READS false
+#endif
+
+/* Program counter notification
+ *
+ * When this option is enabled, the CPU calls didChangePC() whenever the
+ * program counter is loaded with a new value, i.e., for jumps, subroutine
+ * calls and returns, taken branches, interrupts, and the reset sequence.
+ *
+ * Enable to track the control flow, disable to gain speed.
+ */
+#ifndef PEDDLE_NOTIFY_PC
+#define PEDDLE_NOTIFY_PC false
 #endif

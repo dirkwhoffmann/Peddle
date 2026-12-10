@@ -28,6 +28,9 @@ Peddle::Peddle()
 
     // Initialize the microinstruction lookup table
     registerInstructions();
+
+    // Put the CPU into the power-up state
+    clearState();
 }
 
 std::string
@@ -59,6 +62,7 @@ Peddle::jump(u16 addr)
 {
     reg.pc = reg.pc0 = addr;
     next = fetch;
+    if constexpr (PEDDLE_NOTIFY_PC) didChangePC(reg.pc);
 }
 
 void
@@ -251,7 +255,7 @@ Peddle::getInstrInfo(u8 opcode) const
 
         .mnemonic = mnemonic[opcode],
         .mode = addressingMode[opcode],
-        .length = getLengthOfInstruction(opcode)
+        .length = lengthOf(opcode)
     };
 }
 
