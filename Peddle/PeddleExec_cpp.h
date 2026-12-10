@@ -329,7 +329,6 @@ template <CPUModel C> void
 Peddle::reset()
 {
     clock = 0;
-    flags = 0;
     next = fetch;
     rdyLine = 0;
     rdyLineUp = 0;

@@ -56,7 +56,10 @@ protected:
 
 protected:
 
-    // Instance counter (to distinguish different CPU instances)
+    /* Instance ID (to distinguish different CPU instances)
+     * Peddle assigns a unique number in the constructor and doesn't use the
+     * value otherwise. Applications can read it or assign their own.
+     */
     isize id;
 
     // Emulated CPU model
@@ -91,8 +94,12 @@ public:
 
 protected:
 
-    // State flags
-    isize flags;
+    /* State flags
+     * The flags mirror the debugger state (breakpoints, watchpoints,
+     * instruction logging) and are maintained by the debugger. They are
+     * neither cleared by reset() nor part of the snapshot.
+     */
+    isize flags = 0;
 
     // The next microinstruction to be executed
     MicroInstruction next;
@@ -107,6 +114,10 @@ protected:
 
 public:
 
+    /* The register set.
+     * Use the getters and setters (getPC(), setA(), getRegisters(), ...) to
+     * access the registers. Direct access is deprecated.
+     */
     Registers reg;
 
 
@@ -197,6 +208,10 @@ public:
 
     Peddle();
     virtual ~Peddle() = default;
+
+    // Returns or sets the instance ID
+    isize getId() const { return id; }
+    void setId(isize val) { id = val; }
 
     // Returns the version number, e.g., "2.1b1"
     static std::string version();
