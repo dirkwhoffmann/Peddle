@@ -10,7 +10,6 @@ SymbolTable.cpp
 
 target_include_directories(peddle PUBLIC
 
-${CMAKE_SOURCE_DIR}/.
-${CMAKE_SOURCE_DIR}/Peddle
+${CMAKE_CURRENT_SOURCE_DIR}
 
 )

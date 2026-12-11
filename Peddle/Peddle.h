@@ -21,8 +21,8 @@ namespace PEDDLE_NAMESPACE {
 /// @brief The version number of the library
 namespace Version {
 
-inline constexpr int major = 2;
-inline constexpr int minor = 1;
+inline constexpr int major = 3;
+inline constexpr int minor = 0;
 inline constexpr int patch = 0;
 inline constexpr int beta  = 1;
 

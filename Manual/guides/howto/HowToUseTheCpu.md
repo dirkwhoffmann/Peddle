@@ -4,7 +4,7 @@ This guide shows how to integrate Peddle into an application. It builds a small 
 
 ## Adding Peddle to Your Project
 
-Peddle is self-contained. Everything you need is in the `Peddle/` folder. If your project uses CMake, copy the folder into the root folder of your project, add it as a subdirectory and link against the `peddle` library:
+Peddle is self-contained. Everything you need is in the `Peddle/` folder. If your project uses CMake, copy the folder into your project, add it as a subdirectory and link against the `peddle` library:
 
 ```cmake
 add_subdirectory(Peddle)
