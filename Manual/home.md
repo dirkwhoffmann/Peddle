@@ -4,7 +4,7 @@ title: Peddle
 hero:
   name: Peddle 65xx
   text: CPU emulator
-  tagline: v2.1 Beta
+  tagline: v3.0b1
   image:
     light: /icon.png
     dark: /icon-dark.png

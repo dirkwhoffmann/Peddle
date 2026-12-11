@@ -1,7 +1,7 @@
 # Doxygen configuration of the API reference (see Makefile)
 
 PROJECT_NAME           = "Peddle"
-PROJECT_NUMBER         = "v2.1 beta"
+PROJECT_NUMBER         = "v3.0b1"
 PROJECT_BRIEF          = "MOS 65xx CPU emulator"
 OUTPUT_DIRECTORY       = build/doxygen
 CREATE_SUBDIRS         = NO

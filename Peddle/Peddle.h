@@ -259,7 +259,7 @@ public:
     /// @brief Assigns an instance ID (Peddle doesn't use the value itself)
     void setId(isize val) { id = val; }
 
-    /// @brief Returns the version number, e.g., "2.1b1"
+    /// @brief Returns the version number, e.g., "3.0b1"
     static std::string version();
 
     /// @brief Returns the version number together with build information
