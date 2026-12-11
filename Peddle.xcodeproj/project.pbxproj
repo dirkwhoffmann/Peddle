@@ -21,6 +21,29 @@
 		7A6502000000000000000019 /* RandomPerfect6502.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000002 /* RandomPerfect6502.cpp */; };
 		7A650200000000000000001A /* perfect6502.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000003 /* perfect6502.c */; settings = {COMPILER_FLAGS = "-w -O2"; }; };
 		7A650200000000000000001B /* netlist_sim.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000005 /* netlist_sim.c */; settings = {COMPILER_FLAGS = "-w -O2"; }; };
+		7A6502000000000000000114 /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000100 /* main.cpp */; };
+		7A6502000000000000000115 /* ResetTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000101 /* ResetTests.cpp */; };
+		7A6502000000000000000116 /* ExecutionTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000102 /* ExecutionTests.cpp */; };
+		7A6502000000000000000117 /* InterruptTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000103 /* InterruptTests.cpp */; };
+		7A6502000000000000000118 /* ModelTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000104 /* ModelTests.cpp */; };
+		7A6502000000000000000119 /* DisassemblerTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000105 /* DisassemblerTests.cpp */; };
+		7A650200000000000000011A /* DebuggerTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000106 /* DebuggerTests.cpp */; };
+		7A650200000000000000011B /* SerializationTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000107 /* SerializationTests.cpp */; };
+		7A650200000000000000011C /* NotifyTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000108 /* NotifyTests.cpp */; };
+		7A650200000000000000011D /* Peddle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D72932294000F4A413 /* Peddle.cpp */; };
+		7A650200000000000000011E /* PeddleDebugger.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D92932294100F4A413 /* PeddleDebugger.cpp */; };
+		7A650200000000000000011F /* PeddleDisassembler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 500E4E7E2A4B33B000A747AF /* PeddleDisassembler.cpp */; };
+		7A6502000000000000000120 /* StrWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 500E4E822A4B346D00A747AF /* StrWriter.cpp */; };
+		7A6502000000000000000121 /* SymbolTable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6D0C0002A0000000000000B2 /* SymbolTable.cpp */; };
+		7A650200000000000000014A /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000100 /* main.cpp */; };
+		7A650200000000000000014B /* NmiTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000140 /* NmiTests.cpp */; };
+		7A650200000000000000014C /* Peddle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D72932294000F4A413 /* Peddle.cpp */; };
+		7A650200000000000000014D /* PeddleDebugger.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5044C5D92932294100F4A413 /* PeddleDebugger.cpp */; };
+		7A650200000000000000014E /* PeddleDisassembler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 500E4E7E2A4B33B000A747AF /* PeddleDisassembler.cpp */; };
+		7A650200000000000000014F /* StrWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 500E4E822A4B346D00A747AF /* StrWriter.cpp */; };
+		7A6502000000000000000150 /* SymbolTable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6D0C0002A0000000000000B2 /* SymbolTable.cpp */; };
+		7A6502000000000000000151 /* perfect6502.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000003 /* perfect6502.c */; settings = {COMPILER_FLAGS = "-w -O2"; }; };
+		7A6502000000000000000152 /* netlist_sim.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A6502000000000000000005 /* netlist_sim.c */; settings = {COMPILER_FLAGS = "-w -O2"; }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -70,6 +93,22 @@
 		7A650200000000000000000A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		7A650200000000000000000B /* RandomPerfect6502 */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = RandomPerfect6502; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A6502000000000000000060 /* PeddleSerialization.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PeddleSerialization.h; sourceTree = "<group>"; };
+		7A6502000000000000000100 /* main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = main.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000101 /* ResetTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ResetTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000102 /* ExecutionTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ExecutionTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000103 /* InterruptTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = InterruptTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000104 /* ModelTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ModelTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000105 /* DisassemblerTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DisassemblerTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000106 /* DebuggerTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DebuggerTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000107 /* SerializationTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SerializationTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000108 /* NotifyTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NotifyTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000109 /* TestCPU.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TestCPU.h; sourceTree = "<group>"; };
+		7A650200000000000000010A /* doctest.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = doctest.h; sourceTree = "<group>"; };
+		7A650200000000000000010B /* CMakeLists.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = CMakeLists.txt; sourceTree = "<group>"; };
+		7A650200000000000000010C /* unit */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = unit; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A6502000000000000000140 /* NmiTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NmiTests.cpp; sourceTree = "<group>"; };
+		7A6502000000000000000141 /* CMakeLists.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = CMakeLists.txt; sourceTree = "<group>"; };
+		7A6502000000000000000142 /* unitnetlist */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = unitnetlist; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,6 +120,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		7A6502000000000000000033 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A6502000000000000000110 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A6502000000000000000146 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -106,6 +159,8 @@
 			children = (
 				50D1EA07292D3C0E008E1415 /* Peddle */,
 				7A650200000000000000000B /* RandomPerfect6502 */,
+				7A650200000000000000010C /* unit */,
+				7A6502000000000000000142 /* unitnetlist */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -142,6 +197,8 @@
 			isa = PBXGroup;
 			children = (
 				7A650200000000000000000A /* README.md */,
+				7A650200000000000000010D /* Unit */,
+				7A6502000000000000000143 /* UnitNetlist */,
 				7A6502000000000000000029 /* Random */,
 				7A650200000000000000002A /* ThirdParty */,
 			);
@@ -176,6 +233,34 @@
 				7A6502000000000000000008 /* types.h */,
 			);
 			path = perfect6502;
+			sourceTree = "<group>";
+		};
+		7A650200000000000000010D /* Unit */ = {
+			isa = PBXGroup;
+			children = (
+				7A650200000000000000010B /* CMakeLists.txt */,
+				7A6502000000000000000109 /* TestCPU.h */,
+				7A6502000000000000000100 /* main.cpp */,
+				7A6502000000000000000101 /* ResetTests.cpp */,
+				7A6502000000000000000102 /* ExecutionTests.cpp */,
+				7A6502000000000000000103 /* InterruptTests.cpp */,
+				7A6502000000000000000104 /* ModelTests.cpp */,
+				7A6502000000000000000105 /* DisassemblerTests.cpp */,
+				7A6502000000000000000106 /* DebuggerTests.cpp */,
+				7A6502000000000000000107 /* SerializationTests.cpp */,
+				7A6502000000000000000108 /* NotifyTests.cpp */,
+				7A650200000000000000010A /* doctest.h */,
+			);
+			path = Unit;
+			sourceTree = "<group>";
+		};
+		7A6502000000000000000143 /* UnitNetlist */ = {
+			isa = PBXGroup;
+			children = (
+				7A6502000000000000000141 /* CMakeLists.txt */,
+				7A6502000000000000000140 /* NmiTests.cpp */,
+			);
+			path = UnitNetlist;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -214,6 +299,38 @@
 			productReference = 7A650200000000000000000B /* RandomPerfect6502 */;
 			productType = "com.apple.product-type.tool";
 		};
+		7A650200000000000000010E /* unit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A6502000000000000000111 /* Build configuration list for PBXNativeTarget "unit" */;
+			buildPhases = (
+				7A650200000000000000010F /* Sources */,
+				7A6502000000000000000110 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = unit;
+			productName = unit;
+			productReference = 7A650200000000000000010C /* unit */;
+			productType = "com.apple.product-type.tool";
+		};
+		7A6502000000000000000144 /* unitnetlist */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A6502000000000000000147 /* Build configuration list for PBXNativeTarget "unitnetlist" */;
+			buildPhases = (
+				7A6502000000000000000145 /* Sources */,
+				7A6502000000000000000146 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = unitnetlist;
+			productName = unitnetlist;
+			productReference = 7A6502000000000000000142 /* unitnetlist */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -227,6 +344,12 @@
 						CreatedOnToolsVersion = 14.1;
 					};
 					7A6502000000000000000037 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					7A650200000000000000010E = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					7A6502000000000000000144 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -246,6 +369,8 @@
 			targets = (
 				50D1EA06292D3C0E008E1415 /* Peddle */,
 				7A6502000000000000000037 /* RandomPerfect6502 */,
+				7A650200000000000000010E /* unit */,
+				7A6502000000000000000144 /* unitnetlist */,
 			);
 		};
 /* End PBXProject section */
@@ -276,6 +401,43 @@
 				7A6502000000000000000019 /* RandomPerfect6502.cpp in Sources */,
 				7A650200000000000000001A /* perfect6502.c in Sources */,
 				7A650200000000000000001B /* netlist_sim.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A650200000000000000010F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A6502000000000000000114 /* main.cpp in Sources */,
+				7A6502000000000000000115 /* ResetTests.cpp in Sources */,
+				7A6502000000000000000116 /* ExecutionTests.cpp in Sources */,
+				7A6502000000000000000117 /* InterruptTests.cpp in Sources */,
+				7A6502000000000000000118 /* ModelTests.cpp in Sources */,
+				7A6502000000000000000119 /* DisassemblerTests.cpp in Sources */,
+				7A650200000000000000011A /* DebuggerTests.cpp in Sources */,
+				7A650200000000000000011B /* SerializationTests.cpp in Sources */,
+				7A650200000000000000011C /* NotifyTests.cpp in Sources */,
+				7A650200000000000000011D /* Peddle.cpp in Sources */,
+				7A650200000000000000011E /* PeddleDebugger.cpp in Sources */,
+				7A650200000000000000011F /* PeddleDisassembler.cpp in Sources */,
+				7A6502000000000000000120 /* StrWriter.cpp in Sources */,
+				7A6502000000000000000121 /* SymbolTable.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A6502000000000000000145 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A650200000000000000014A /* main.cpp in Sources */,
+				7A650200000000000000014B /* NmiTests.cpp in Sources */,
+				7A650200000000000000014C /* Peddle.cpp in Sources */,
+				7A650200000000000000014D /* PeddleDebugger.cpp in Sources */,
+				7A650200000000000000014E /* PeddleDisassembler.cpp in Sources */,
+				7A650200000000000000014F /* StrWriter.cpp in Sources */,
+				7A6502000000000000000150 /* SymbolTable.cpp in Sources */,
+				7A6502000000000000000151 /* perfect6502.c in Sources */,
+				7A6502000000000000000152 /* netlist_sim.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -447,6 +609,80 @@
 			};
 			name = Release;
 		};
+		7A6502000000000000000112 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3NG65ZLYW7;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"PEDDLE_EMULATE_JAM=true",
+					"PEDDLE_NOTIFY_PC=true",
+					DOCTEST_CONFIG_USE_STD_HEADERS,
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/Peddle";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		7A6502000000000000000113 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3NG65ZLYW7;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"PEDDLE_EMULATE_JAM=true",
+					"PEDDLE_NOTIFY_PC=true",
+					DOCTEST_CONFIG_USE_STD_HEADERS,
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/Peddle";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		7A6502000000000000000148 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3NG65ZLYW7;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					PEDDLE_TEST_NETLIST,
+					DOCTEST_CONFIG_USE_STD_HEADERS,
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Peddle",
+					"$(SRCROOT)/Tests/Unit",
+					"$(SRCROOT)/Tests/ThirdParty/perfect6502",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		7A6502000000000000000149 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3NG65ZLYW7;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					PEDDLE_TEST_NETLIST,
+					DOCTEST_CONFIG_USE_STD_HEADERS,
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Peddle",
+					"$(SRCROOT)/Tests/Unit",
+					"$(SRCROOT)/Tests/ThirdParty/perfect6502",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -473,6 +709,24 @@
 			buildConfigurations = (
 				7A6502000000000000000035 /* Debug */,
 				7A6502000000000000000036 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A6502000000000000000111 /* Build configuration list for PBXNativeTarget "unit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A6502000000000000000112 /* Debug */,
+				7A6502000000000000000113 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A6502000000000000000147 /* Build configuration list for PBXNativeTarget "unitnetlist" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A6502000000000000000148 /* Debug */,
+				7A6502000000000000000149 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

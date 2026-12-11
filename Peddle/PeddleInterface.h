@@ -150,14 +150,20 @@ PEDDLE_DELEGATE(void didHaltCPU())
 
 /** @brief Informs the application that an interrupt sequence is about to start
  *
- * @param source  IntSource::IRQ or IntSource::NMI
+ * For IRQs and NMIs, the CPU calls this function in the first cycle of the
+ * interrupt sequence. For BRK, it calls the function in the second cycle,
+ * after the opcode has been fetched.
+ *
+ * @param source  IntSource::IRQ, IntSource::NMI, or IntSource::BRK
  */
 PEDDLE_DELEGATE(void willInterrupt(IntSource source))
 
 /** @brief Informs the application that an interrupt sequence has completed
  *
- * The CPU calls this function after reading the interrupt vector. If an NMI
- * takes over an IRQ sequence, the vector is the one of the NMI.
+ * The CPU calls this function after reading the interrupt vector, also for
+ * BRK. If an NMI takes over an IRQ or BRK sequence, the vector is the one of
+ * the NMI. Hence, the source passed to willInterrupt() and the vector don't
+ * always match.
  *
  * @param vector  The address of the vector ($FFFE or $FFFA)
  * @param addr    The address of the interrupt handler

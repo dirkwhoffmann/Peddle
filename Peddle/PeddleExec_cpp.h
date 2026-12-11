@@ -659,7 +659,13 @@ Peddle::phi2()
             // Adressing mode: Immediate (shared behavior)
             //
 
-        case BRK: case RTI: case RTS:
+        case BRK:
+
+            willInterrupt(IntSource::BRK);
+            IDLE_READ_IMMEDIATE
+            CONTINUE
+
+        case RTI: case RTS:
             
             IDLE_READ_IMMEDIATE
             CONTINUE
@@ -1303,6 +1309,7 @@ Peddle::phi2()
             doNmi = false; // Only the level detector is polled here. This is
             // the reason why only IRQs can be triggered right
             // after a BRK command, but not NMIs.
+            didJumpToVector(0xFFFE, reg.pc);
             NOTIFY_PC
             DONE
             
@@ -1319,6 +1326,7 @@ Peddle::phi2()
             SET_PCH(reg.d);
             CLEAR_NMI
             POLL_INT
+            didJumpToVector(0xFFFA, reg.pc);
             NOTIFY_PC
             DONE
 

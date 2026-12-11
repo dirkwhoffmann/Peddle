@@ -5,7 +5,7 @@
 // Published under the terms of the MIT License
 // -----------------------------------------------------------------------------
 
-// Deterministic NMI test: Peddle vs. perfect6502 (transistor-level simulation
+// Deterministic NMI tests: Peddle vs. perfect6502 (transistor-level simulation
 // of the NMOS 6502). Sweeps NMI pulses of different lengths across IRQ and BRK
 // sequences, across another NMI sequence, and holds the NMI line low across
 // later IRQs. Every bus address is compared.
@@ -20,6 +20,7 @@
 // NOTE: The executable links the perfect6502 netlist, which is licensed under
 // CC BY-NC-SA 3.0 (see Tests/README.md). This file itself is MIT licensed.
 
+#include "doctest.h"
 #include "Peddle.h"
 #include <cstdio>
 #include <cstring>
@@ -171,72 +172,118 @@ static std::string run(std::vector<Event> &events, bool brk, bool phase1, std::s
     return ped;
 }
 
-int main()
+namespace {
+
+struct Scenario { bool brk; std::vector<Event> events; };
+
+std::string describe(const std::vector<Event> &events)
 {
-    struct Scenario { std::string name; bool brk; std::vector<Event> events; };
-    std::vector<Scenario> scenarios;
-
-    const int lengths[] = { 1, 2, 4, 0 }; // 0 = held low until the end
-
-    for (int len : lengths) {
-
-        for (int s = 1; s <= 40; s++) {
-
-            std::vector<Event> nmi = { { s, true, false } };
-            if (len) nmi.push_back({ s + len, true, true });
-
-            // NMI across an IRQ sequence (IRQ pulse in cycles 10 to 15)
-            auto irq = nmi;
-            irq.push_back({ 10, false, false });
-            irq.push_back({ 16, false, true });
-            scenarios.push_back({ "IRQ", false, irq });
-
-            // NMI across a BRK sequence (BRK at $0310)
-            scenarios.push_back({ "BRK", true, nmi });
-
-            // NMI across another NMI sequence (first NMI pulse in cycles 5 and 6)
-            if (s > 7) {
-                auto twice = nmi;
-                twice.push_back({ 5, true, false });
-                twice.push_back({ 7, true, true });
-                scenarios.push_back({ "NMI", false, twice });
-            }
-        }
+    std::string result;
+    for (auto &e : events) {
+        result += " " + std::to_string(e.cycle) + ":" + (e.nmi ? "NMI" : "IRQ") + (e.value ? "^" : "v");
     }
+    return result;
+}
 
-    // NMI held low across later IRQs (the NMI must not trigger again)
-    for (int k = 0; k < 40; k++) {
-
-        scenarios.push_back({ "HOLD", false, {
-            { 4, true, false }, { 4 + k, false, false }, { 10 + k, false, true } } });
-    }
-
-    printf("Peddle NMI test (perfect6502, %zu scenarios, 2 variants)\n", scenarios.size());
-
+// Runs all scenarios in both variants. Reports the first three differences.
+void check(const std::vector<Scenario> &scenarios)
+{
     int failures = 0;
 
     for (auto &sc : scenarios) {
 
-        std::string net1, net2;
-        auto ped1 = run(sc.events, sc.brk, false, net1);
-        auto ped2 = run(sc.events, sc.brk, true, net2);
+        // The phase1 variant replays the event list adjusted by the first run
+        auto events = sc.events;
 
-        const char *bad = ped1 != net1 ? "between" : ped2 != net2 ? "phase1" : nullptr;
-        if (!bad) continue;
+        for (bool phase1 : { false, true }) {
 
-        if (++failures <= 5) {
+            std::string net;
+            auto ped = run(events, sc.brk, phase1, net);
+            if (ped == net) continue;
 
-            printf("\n%s scenario failed (%s variant). Events:", sc.name.c_str(), bad);
-            for (auto &e : sc.events) printf(" %d:%s%s", e.cycle, e.nmi ? "NMI" : "IRQ", e.value ? "^" : "v");
-            printf("\n  net    %s\n  peddle %s\n", (ped1 != net1 ? net1 : net2).substr(0, 300).c_str(),
-                   (ped1 != net1 ? ped1 : ped2).substr(0, 300).c_str());
+            if (++failures <= 3) {
+
+                FAIL_CHECK("Scenario differs (" << std::string(phase1 ? "phase1" : "between")
+                           << " variant). Events:" << describe(events)
+                           << "\n  net    " << net.substr(0, 300)
+                           << "\n  peddle " << ped.substr(0, 300));
+            }
+            break;
         }
     }
 
-    if (failures) {
-        printf("\nFAILED: %d of %zu scenarios differ\n", failures, scenarios.size());
-        return 1;
+    MESSAGE(scenarios.size() << " scenarios, " << failures << " differ");
+    CHECK(failures == 0);
+}
+
+// NMI pulses of 1, 2 and 4 cycles, and a line held low (0), starting in cycle s
+std::vector<std::vector<Event>> nmiPulses(int first = 1)
+{
+    std::vector<std::vector<Event>> result;
+
+    for (int len : { 1, 2, 4, 0 }) {
+
+        for (int s = first; s <= 40; s++) {
+
+            std::vector<Event> nmi = { { s, true, false } };
+            if (len) nmi.push_back({ s + len, true, true });
+            result.push_back(nmi);
+        }
     }
-    printf("PASSED: all scenarios agree\n");
-    return 0;
+    return result;
+}
+
+}
+
+TEST_SUITE("NMI") {
+
+TEST_CASE("NMI pulses across an IRQ sequence")
+{
+    // IRQ pulse in cycles 10 to 15
+    std::vector<Scenario> scenarios;
+
+    for (auto events : nmiPulses()) {
+
+        events.push_back({ 10, false, false });
+        events.push_back({ 16, false, true });
+        scenarios.push_back({ false, events });
+    }
+    check(scenarios);
+}
+
+TEST_CASE("NMI pulses across a BRK sequence")
+{
+    // BRK at $0310
+    std::vector<Scenario> scenarios;
+
+    for (auto &events : nmiPulses()) scenarios.push_back({ true, events });
+    check(scenarios);
+}
+
+TEST_CASE("NMI pulses across another NMI sequence")
+{
+    // First NMI pulse in cycles 5 and 6
+    std::vector<Scenario> scenarios;
+
+    for (auto events : nmiPulses(8)) {
+
+        events.push_back({ 5, true, false });
+        events.push_back({ 7, true, true });
+        scenarios.push_back({ false, events });
+    }
+    check(scenarios);
+}
+
+TEST_CASE("An NMI line held low doesn't trigger again after IRQs")
+{
+    std::vector<Scenario> scenarios;
+
+    for (int k = 0; k < 40; k++) {
+
+        scenarios.push_back({ false, {
+            { 4, true, false }, { 4 + k, false, false }, { 10 + k, false, true } } });
+    }
+    check(scenarios);
+}
+
 }

@@ -84,7 +84,8 @@ enum class CPUModel
 enum class IntSource
 {
     IRQ,            ///< Interrupt request (IRQ line)
-    NMI             ///< Non-maskable interrupt (NMI line)
+    NMI,            ///< Non-maskable interrupt (NMI line)
+    BRK             ///< Software interrupt (BRK instruction)
 };
 
 enum class AddrMode : long

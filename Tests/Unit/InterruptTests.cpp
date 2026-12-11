@@ -124,9 +124,9 @@ TEST_CASE("BRK pushes P with B set and jumps through the IRQ vector")
     CHECK(cpu.bus[5].addr == 0xFFFE);
     CHECK(cpu.bus[6].addr == 0xFFFF);
 
-    // BRK is an instruction, not an interrupt. The delegates are not called.
-    CHECK(cpu.interrupts.empty());
-    CHECK(cpu.vectors.empty());
+    // BRK is reported like an interrupt
+    CHECK(cpu.interrupts == std::vector<IntSource> { IntSource::BRK });
+    CHECK(cpu.vectors == std::vector<std::pair<u16, u16>> { { 0xFFFE, TestCPU::irqAddr } });
 
     auto w = cpu.writes();
     REQUIRE(w.size() == 3);
@@ -215,9 +215,9 @@ TEST_CASE("An NMI can hijack a BRK sequence")
     REQUIRE(w.size() == 3);
     CHECK((w[2].value & 0x10) != 0);
 
-    // Like a plain BRK, the hijacked BRK doesn't call the interrupt delegates
-    CHECK(cpu.interrupts.empty());
-    CHECK(cpu.vectors.empty());
+    // The sequence starts as BRK and ends with the NMI vector
+    CHECK(cpu.interrupts == std::vector<IntSource> { IntSource::BRK });
+    CHECK(cpu.vectors == std::vector<std::pair<u16, u16>> { { 0xFFFA, TestCPU::nmiAddr } });
 
     // The NMI is not taken a second time
     cpu.clearRecords();

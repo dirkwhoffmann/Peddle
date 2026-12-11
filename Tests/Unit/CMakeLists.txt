@@ -12,8 +12,8 @@
 #   unit -ts="Interrupts"   Run a test suite
 #   unit -ltc               List all test cases
 #
-# Unlike the other test tools, the executable doesn't link the perfect6502
-# netlist and is MIT licensed as a whole.
+# Unlike the netlist tests (UnitNetlist/), the executable doesn't link the
+# perfect6502 netlist and is MIT licensed as a whole.
 
 # Include the standard headers instead of forward declaring std types, which
 # newer MSVC versions reject (C5285)

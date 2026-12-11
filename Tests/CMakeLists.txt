@@ -7,11 +7,11 @@
 
 # Tests and test tools
 #
-#   Unit/       unit                        Unit tests using the doctest framework
-#   Random/     randomperfect6502           Randomized tests Peddle vs. perfect6502
-#   Scenario/   nmiperfect6502              Deterministic NMI tests Peddle vs. perfect6502
+#   Unit/         unit                      Unit tests using the doctest framework
+#   UnitNetlist/  unitnetlist               Unit tests Peddle vs. perfect6502 (doctest)
+#   Random/       randomperfect6502         Randomized tests Peddle vs. perfect6502
 
 add_subdirectory(Unit)
 add_subdirectory(ThirdParty)
+add_subdirectory(UnitNetlist)
 add_subdirectory(Random)
-add_subdirectory(Scenario)

@@ -10,9 +10,16 @@
 #include "Peddle.h"
 #include <cstdio>
 
+// The netlist tests (Tests/UnitNetlist) share this file
+#ifdef PEDDLE_TEST_NETLIST
+#define PEDDLE_TEST_TITLE "Peddle unit tests (perfect6502)"
+#else
+#define PEDDLE_TEST_TITLE "Peddle unit tests"
+#endif
+
 int main(int argc, char **argv)
 {
-    printf("Peddle unit tests\n");
+    printf(PEDDLE_TEST_TITLE "\n");
     printf("Core under test: Peddle %s\n\n", peddle::Peddle::build().c_str());
 
     doctest::Context context(argc, argv);
