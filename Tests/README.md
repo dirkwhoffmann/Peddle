@@ -53,11 +53,23 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j8
 ./build/Tests/Random/randomperfect6502 --programs 200 --irq -v 1
 ctest --test-dir build
-ctest --test-dir build -L unit       # only the tests with a label (unit, netlist, random)
+ctest --test-dir build -L unit       # only the tests with a label (unit, netlist, random, example)
 ```
+
+`randomperfect6502` accepts `--help`. Its seed is fixed (`--seed 1` unless
+given), so the automated runs are reproducible.
 
 `unit` and `unitnetlist` accept the usual doctest options, e.g. `-ts="Interrupts"` runs a single
 test suite, and `-ltc` lists all test cases.
+
+To check for memory errors and undefined behavior, build with the sanitizers
+(Clang or GCC, not MSVC). The CI runs all tests this way:
+
+```
+cmake -B build-san -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPEDDLE_SANITIZE=address,undefined
+cmake --build build-san -j8
+ctest --test-dir build-san
+```
 
 ## License
 

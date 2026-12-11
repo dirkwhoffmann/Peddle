@@ -4,7 +4,7 @@ Peddle is verified by unit tests and by comparisons with [perfect6502](https://g
 
 ```bash
 ctest --test-dir build              # all tests
-ctest --test-dir build -L unit      # only the tests with a label (unit, netlist, random)
+ctest --test-dir build -L unit      # only the tests with a label (unit, netlist, random, example)
 ```
 
 ## Unit Tests

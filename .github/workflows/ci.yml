@@ -1,0 +1,111 @@
+name: CI
+
+# Every push and pull request builds Peddle and runs all tests: the example program,
+# the unit tests, the netlist tests and the random-program comparisons against
+# perfect6502. All of them finish in well under a minute, even in Debug builds, so
+# unlike Moira, no tests are held back for master or nightly runs.
+# A separate job builds with AddressSanitizer and UBSan (-DPEDDLE_SANITIZE=address,undefined).
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 5 * * *'
+
+jobs:
+
+  native:
+    name: ${{ matrix.name }} (${{ matrix.build_type }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Ubuntu GCC,   os: ubuntu-latest,  cc: gcc,   cxx: g++,     build_type: Release }
+          - { name: Ubuntu GCC,   os: ubuntu-latest,  cc: gcc,   cxx: g++,     build_type: Debug }
+          - { name: Ubuntu Clang, os: ubuntu-latest,  cc: clang, cxx: clang++, build_type: Release }
+          - { name: Ubuntu Clang, os: ubuntu-latest,  cc: clang, cxx: clang++, build_type: Debug }
+          - { name: macOS,        os: macos-latest,   cc: clang, cxx: clang++, build_type: Release }
+          - { name: Windows MSVC, os: windows-latest, cc: cl,    cxx: cl,      build_type: Release }
+          - { name: Windows MSVC, os: windows-latest, cc: cl,    cxx: cl,      build_type: Debug }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: >
+          cmake -B build -S .
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_C_COMPILER=${{ matrix.cc }}
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel 4
+
+      - name: Test
+        working-directory: build
+        shell: bash
+        run: ctest -C ${{ matrix.build_type }} -j 4 --output-on-failure
+
+  sanitizers:
+    name: Sanitizers (ASan + UBSan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -B build -S .
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DCMAKE_C_COMPILER=clang
+          -DCMAKE_CXX_COMPILER=clang++
+          -DPEDDLE_SANITIZE=address,undefined
+
+      - name: Build
+        run: cmake --build build --parallel 4
+
+      - name: Test
+        working-directory: build
+        run: ctest -j 4 --output-on-failure
+
+  mingw:
+    name: MinGW ${{ matrix.env }} (${{ matrix.build_type }})
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { sys: mingw32, env: i686,   build_type: Release }
+          - { sys: mingw32, env: i686,   build_type: Debug }
+          - { sys: mingw64, env: x86_64, build_type: Release }
+          - { sys: mingw64, env: x86_64, build_type: Debug }
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.sys }}
+          update: true
+          install: >-
+            git
+            make
+            mingw-w64-${{ matrix.env }}-toolchain
+            mingw-w64-${{ matrix.env }}-cmake
+            mingw-w64-${{ matrix.env }}-ninja
+
+      - name: Build
+        run: |
+          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          cmake --build build
+
+      - name: Test
+        working-directory: build
+        run: ctest -j 4 --output-on-failure
