@@ -34,6 +34,6 @@ ${CMAKE_SOURCE_DIR}/.
 ${CMAKE_SOURCE_DIR}/Peddle
 )
 
-# Add tests
-add_test(UnitTest main)
+# Add tests (the example program; the unit tests are in Tests/Unit)
+add_test(NAME Example COMMAND main)
 
