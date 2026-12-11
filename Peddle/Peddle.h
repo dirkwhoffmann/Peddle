@@ -51,9 +51,8 @@ inline constexpr int beta  = 1;
  * ```
  *
  * The emulator is cycle-exact. Applications that need to interleave the CPU
- * with other components call executeCycle() (or executeMicroInstruction())
- * once per cycle. Applications that don't, call execute() to run complete
- * instructions.
+ * with other components call executeCycle() (or phi2()) once per cycle.
+ * Applications that don't, call execute() to run complete instructions.
  */
 class Peddle {
 
@@ -500,49 +499,34 @@ public:
 
     /** @brief Executes a single clock cycle
      *
-     * The function advances the clock and runs one microinstruction. The
-     * clock is advanced first, so the microinstruction sees the number of the
-     * current cycle.
+     * The function advances the clock, calls phi1() to emulate the first
+     * clock phase, and calls phi2() to emulate the second one. The clock is
+     * advanced first, so both phases see the number of the current cycle.
      */
     void executeCycle();
     template <CPUModel C> void executeCycle();
 
-    /** @brief Executes a single clock cycle with a first clock phase
+    /** @brief Emulates the second clock phase of a cycle (o2 high)
      *
-     * The function advances the clock, calls phase1, and runs one
-     * microinstruction. phase1 emulates the activity of other components in
-     * the first clock phase of the cycle (o2 low), e.g., a video chip that
-     * changes the RDY line. Line changes made in phase1 are time-stamped with
-     * the current cycle, which is the order the RDY-related effects require
-     * (see releaseRdyLine()).
-     *
-     * Note: Interrupt line changes made in phase1 are seen one cycle later
-     * than changes made before calling executeCycle(), because the CPU sees
-     * changes of the interrupt lines with a delay of one cycle.
-     *
-     * Example:
-     * @code
-     * cpu.executeCycle([&]() { vic.updateBA(); });
-     * @endcode
-     *
-     * @param phase1  A callable without arguments
-     */
-    template <typename F> void executeCycle(F &&phase1) {
-
-        clock++;
-        phase1();
-        executeMicroInstruction();
-    }
-
-    /** @brief Runs the next microinstruction without advancing the clock
+     * The CPU executes its part of the current cycle, i.e., the next
+     * microinstruction. It performs the whole bus access of the cycle (it
+     * doesn't model the two clock phases separately).
      *
      * This is the low-level variant of executeCycle() for applications that
      * advance the clock themselves, e.g., to update other components with the
-     * new cycle number before the CPU runs. The clock has to be advanced
-     * before the call.
+     * new cycle number before the CPU runs. Such an application advances the
+     * clock (setClock()), emulates the first clock phase on its own, and calls
+     * this function. phi1() is not called.
+     *
+     * Example:
+     * @code
+     * cpu.setClock(cpu.getClock() + 1);
+     * vic.updateBA();
+     * cpu.phi2();
+     * @endcode
      */
-    void executeMicroInstruction();
-    template <CPUModel C> void executeMicroInstruction();
+    void phi2();
+    template <CPUModel C> void phi2();
 
     /** @brief Executes a single instruction
      *
@@ -615,10 +599,9 @@ public:
      * dummy read of a page-crossing indexed access and the unstable
      * instructions SHA, SHX, SHY and TAS). They require that RDY changes are
      * time-stamped with the cycle in which the CPU sees them first. Hence,
-     * change the line in the first clock phase of executeCycle(F&&), or
-     * advance the clock yourself (setClock()), change the line, and call
-     * executeMicroInstruction(). This is how a C64 emulator drives the line
-     * (the VICII changes BA in the first clock phase of a cycle). Changes
+     * change the line in phi1(), or advance the clock yourself (setClock()),
+     * change the line, and call phi2(). This is how a C64 emulator drives the
+     * line (the VICII changes BA in the first clock phase of a cycle). Changes
      * made between calls of executeCycle() are time-stamped with the previous
      * cycle. The CPU stalls correctly, but the effects mentioned above don't
      * occur.

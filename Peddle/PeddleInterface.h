@@ -9,8 +9,8 @@
  *
  * This file is included inside the class body of Peddle. It declares the
  * functions the application provides: The memory access functions, which are
- * mandatory, the processor port functions, and a set of optional delegates
- * that inform the application about events.
+ * mandatory, the processor port functions, the first clock phase, and a set of
+ * optional delegates that inform the application about events.
  *
  * Each function is declared once, using one of the following macros:
  *
@@ -98,6 +98,29 @@ protected:
  * as inputs. The default implementation returns 0.
  */
 PEDDLE_DEFAULT(u8 externalPortBits() const, return 0;)
+
+
+//
+// Clock phases
+//
+
+/** @brief Emulates the first clock phase of a cycle (o2 low)
+ *
+ * executeCycle() calls this function after advancing the clock and before
+ * the CPU executes its part of the cycle (see phi2()). It emulates the
+ * activity of other components in the first clock phase, e.g., a video chip
+ * that accesses the bus and changes the RDY line. Line changes made here are
+ * time-stamped with the current cycle, which is the order the RDY-related
+ * effects require (see releaseRdyLine()).
+ *
+ * Note: Interrupt line changes made here are seen one cycle later than
+ * changes made before calling executeCycle(), because the CPU sees changes of
+ * the interrupt lines with a delay of one cycle.
+ *
+ * Applications that advance the clock themselves don't need this function.
+ * They emulate the first clock phase on their own and call phi2() afterwards.
+ */
+PEDDLE_DELEGATE(void phi1())
 
 
 //

@@ -14,7 +14,7 @@
 //
 //   between:  Peddle's lines change between two cycles, like the netlist pins.
 //   phase1:   Peddle's lines change in the first clock phase of the previous
-//             cycle (see Peddle::executeCycle(F)). This is how VirtualC64
+//             cycle (see Peddle::phi1()). This is how VirtualC64
 //             drives the lines. Both variants must produce the same bus trace.
 //
 // NOTE: The executable links the perfect6502 netlist, which is licensed under
@@ -23,6 +23,7 @@
 #include "Peddle.h"
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,10 @@ struct CPU : Peddle {
     u8 read(u16 addr) override { last = addr; return ram[addr]; }
     void write(u16 addr, u8 val) override { last = addr; ram[addr] = val; }
     u8 readDasm(u16 addr) const override { return ram[addr]; }
+
+    // Emulates the first clock phase of the current cycle (if set)
+    std::function<void()> onPhi1;
+    void phi1() override { if (onPhi1) onPhi1(); }
 };
 
 /* Memory layout
@@ -145,9 +150,11 @@ static std::string run(std::vector<Event> &events, bool brk, bool phase1, std::s
         if (phase1) {
 
             // Apply the events of the next cycle in the first clock phase
-            cpu.executeCycle([&]() {
+            cpu.onPhi1 = [&]() {
                 for (auto &e : events) if (e.cycle == c + 1) cpuPin(e.nmi, e.value);
-            });
+            };
+            cpu.executeCycle();
+            cpu.onPhi1 = nullptr;
 
         } else {
 

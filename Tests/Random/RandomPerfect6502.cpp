@@ -28,6 +28,7 @@
 #include <array>
 #include <cstdarg>
 #include <ctime>
+#include <functional>
 
 extern "C" {
 void *initAndResetChip(void);
@@ -88,6 +89,10 @@ public:
     void write(u16 addr, u8 val) override { ram[addr] = val; log.push_back({ addr, val, true }); }
     u8 readDasm(u16 addr) const override { return ram[addr]; }
     void didHaltCPU() override { jammed = true; }
+
+    // Emulates the first clock phase of the current cycle (if set)
+    std::function<void()> onPhi1;
+    void phi1() override { if (onPhi1) onPhi1(); }
 
     bool atFetch() const { return inFetchPhase(); }
 };
@@ -384,7 +389,7 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
          * cycle in the second clock phase. Peddle stalls a read cycle if RDY
          * is low in this cycle.
          */
-        cpu.executeCycle([&]() {
+        cpu.onPhi1 = [&]() {
 
             if (opt.rdy && !booting) {
 
@@ -409,7 +414,9 @@ static int runProgram(const Options &opt, int nr, std::mt19937_64 &rng, Stats &s
                 }
                 else if (rdyHold > 0 && --rdyHold == 0) { cpu.releaseRdyLine(1); history.push_back("--- RDY high"); }
             }
-        });
+        };
+        cpu.executeCycle();
+        cpu.onPhi1 = nullptr;
         stats.cycles++;
 
         /* While RDY is low, Peddle skips read cycles without a bus access. The
