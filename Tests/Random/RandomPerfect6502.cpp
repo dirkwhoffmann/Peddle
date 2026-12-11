@@ -40,7 +40,7 @@ unsigned char readX(void *state);
 unsigned char readY(void *state);
 unsigned char readSP(void *state);
 unsigned char readP(void *state);
-unsigned int readRW(void *state);
+unsigned char readRW(void *state);
 unsigned short readAddressBus(void *state);
 unsigned char readDataBus(void *state);
 void setNode(void *state, unsigned short nn, unsigned char s);
