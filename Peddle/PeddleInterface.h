@@ -76,6 +76,7 @@ PEDDLE_REQUIRED(u8 readDasm(u16 addr) const)
 
 public:
 
+///@{
 /** @brief Reads the port register or the port direction register
  *
  * The port register combines the output bits (direction bit set) with the
@@ -85,10 +86,13 @@ PEDDLE_DEFAULT(u8 readPort() const,
                return (reg.pport.data & reg.pport.direction) |
                       (externalPortBits() & ~reg.pport.direction);)
 PEDDLE_DEFAULT(u8 readPortDir() const, return reg.pport.direction;)
+///@}
 
+///@{
 /// @brief Writes the port register or the port direction register
 PEDDLE_DEFAULT(void writePort(u8 val), reg.pport.data = val;)
 PEDDLE_DEFAULT(void writePortDir(u8 val), reg.pport.direction = val;)
+///@}
 
 protected:
 

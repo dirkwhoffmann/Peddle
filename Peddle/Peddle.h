@@ -103,7 +103,7 @@ public:
     /// @brief The debugger (breakpoints, watchpoints, stepping, instruction log)
     Debugger debugger = Debugger(*this);
 
-    /// @brief The symbol table (provides the labels for directive %l)
+    /// @brief The symbol table (provides the labels for directive \%l)
     SymbolTable symbolTable = SymbolTable();
 
 protected:
@@ -504,6 +504,8 @@ public:
      * advanced first, so both phases see the number of the current cycle.
      */
     void executeCycle();
+
+    /// @brief Variant of executeCycle() for a fixed CPU model (saves the dispatch on the model)
     template <CPUModel C> void executeCycle();
 
     /** @brief Emulates the second clock phase of a cycle (o2 high)
@@ -526,6 +528,8 @@ public:
      * @endcode
      */
     void phi2();
+
+    /// @brief Variant of phi2() for a fixed CPU model (saves the dispatch on the model)
     template <CPUModel C> void phi2();
 
     /** @brief Executes a single instruction
@@ -538,6 +542,8 @@ public:
      * @return The number of cycles that have elapsed
      */
     i64 execute();
+
+    /// @brief Variant of execute() for a fixed CPU model (saves the dispatch on the model)
     template <CPUModel C> i64 execute();
 
     /** @brief Executes instructions for a given number of cycles
@@ -579,6 +585,7 @@ protected:
 
 public:
 
+    ///@{
     /** @brief Pulls down an interrupt line or the RDY line
      *
      * Each line is driven by multiple sources. A source is identified by a
@@ -590,7 +597,9 @@ public:
     void pullDownNmiLine(u8 mask);
     void pullDownIrqLine(u8 mask);
     void pullDownRdyLine(u8 mask);
+    ///@}
 
+    ///@{
     /** @brief Releases an interrupt line or the RDY line
      *  @param mask  The bit(s) identifying the source(s) (see pullDownNmiLine())
      *
@@ -609,11 +618,14 @@ public:
     void releaseNmiLine(u8 mask);
     void releaseIrqLine(u8 mask);
     void releaseRdyLine(u8 mask);
+    ///@}
 
+    ///@{
     /// @brief Returns the sources currently pulling down a line (0 = line is high)
     u8 getNmiLine() const { return nmiLine; }
     u8 getIrqLine() const { return irqLine; }
     u8 getRdyLine() const { return rdyLine; }
+    ///@}
 
 
     //
@@ -622,6 +634,7 @@ public:
 
 public:
 
+    ///@{
     /** @brief Returns or sets the frozen program counter
      *
      * Variable pc0 matches the value of the program counter when the CPU
@@ -633,7 +646,9 @@ public:
      */
     u16 getPC0() const { return reg.pc0; }
     void setPC0(u16 val) { reg.pc0 = val; }
+    ///@}
 
+    ///@{
     /** @brief Returns or sets the program counter
      *
      * setPC() only changes the register. To continue execution at another
@@ -641,26 +656,36 @@ public:
      */
     u16 getPC() const { return reg.pc; }
     void setPC(u16 val) { reg.pc = val; }
+    ///@}
 
+    ///@{
     /// @brief Returns or sets the stack pointer
     u8 getSP() const { return reg.sp; }
     void setSP(u8 val) { reg.sp = val; }
+    ///@}
 
+    ///@{
     /// @brief Returns or sets the accumulator
     u8 getA() const { return reg.a; }
     void setA(u8 val) { reg.a = val; }
+    ///@}
 
+    ///@{
     /// @brief Returns or sets the X register
     u8 getX() const { return reg.x; }
     void setX(u8 val) { reg.x = val; }
+    ///@}
 
+    ///@{
     /// @brief Returns or sets the Y register
     u8 getY() const { return reg.y; }
     void setY(u8 val) { reg.y = val; }
+    ///@}
 
     /// @brief Grants read access to the complete register set
     const Registers &getRegisters() const { return reg; }
 
+    ///@{
     /// @brief Returns or sets a single flag of the status register
     bool getN() const { return reg.sr.n; }
     void setN(bool value) { reg.sr.n = value; }
@@ -682,13 +707,16 @@ public:
 
     bool getC() const { return reg.sr.c; }
     void setC(bool value) { reg.sr.c = value; }
+    ///@}
 
+    ///@{
     /** @brief Returns or sets the status register
      *
      * Bit 5 always reads as 1. Bit 4 (B) is stored like the other flags.
      */
     u8 getP() const;
     void setP(u8 p);
+    ///@}
 
 private:
 
@@ -724,15 +752,17 @@ public:
      *
      * The following directives are supported:
      *
-     *   %p  Instruction address
-     *   %b  Instruction bytes
-     *   %i  Instruction
-     *   %f  Status register flags
-     *   %a  Accumulator
-     *   %x  X register
-     *   %y  Y register
-     *   %s  Stack pointer
-     *   %l  Label of the instruction address (see symbolTable)
+     * | Directive | Output                                        |
+     * |-----------|-----------------------------------------------|
+     * | \%p       | Instruction address                           |
+     * | \%b       | Instruction bytes                             |
+     * | \%i       | Instruction                                   |
+     * | \%f       | Status register flags                         |
+     * | \%a       | Accumulator                                   |
+     * | \%x       | X register                                    |
+     * | \%y       | Y register                                    |
+     * | \%s       | Stack pointer                                 |
+     * | \%l       | Label of the instruction address (see symbolTable) |
      *
      * A number in front of a directive pads the output with spaces to the
      * given width. The register directives print the current register values.

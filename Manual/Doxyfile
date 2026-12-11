@@ -1,0 +1,61 @@
+# Doxygen configuration of the API reference (see Makefile)
+
+PROJECT_NAME           = "Peddle"
+PROJECT_NUMBER         = "v2.1 beta"
+PROJECT_BRIEF          = "MOS 65xx CPU emulator"
+OUTPUT_DIRECTORY       = build/doxygen
+CREATE_SUBDIRS         = NO
+OPTIMIZE_OUTPUT_FOR_C  = NO
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+BUILTIN_STL_SUPPORT    = YES
+TAB_SIZE               = 4
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = NO
+HIDE_UNDOC_MEMBERS     = YES
+HIDE_UNDOC_CLASSES     = YES
+HIDE_SCOPE_NAMES       = YES
+SORT_MEMBER_DOCS       = NO
+SHOW_INCLUDE_FILES     = NO
+TYPEDEF_HIDES_STRUCT   = YES
+# Getters and setters share their documentation (///@{ ... ///@} in the headers)
+DISTRIBUTE_GROUP_DOC   = YES
+GENERATE_TODOLIST      = NO
+GENERATE_TESTLIST      = NO
+GENERATE_BUGLIST       = NO
+GENERATE_DEPRECATEDLIST= NO
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = NO
+WARN_FORMAT            = "$file:$line: $text"
+INPUT                  = ../Peddle/Peddle.h \
+                         ../Peddle/PeddleTypes.h \
+                         ../Peddle/PeddleDebuggerTypes.h \
+                         ../Peddle/PeddleDebugger.h \
+                         ../Peddle/PeddleDisassembler.h \
+                         ../Peddle/PeddleSerialization.h
+FILE_PATTERNS          = *.h
+RECURSIVE              = NO
+# PeddleInterface.h is included inside the class body of Peddle
+FILTER_PATTERNS        = Peddle.h="python3 inline_interface.py"
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+PREDEFINED             = "__cplusplus=202002L" \
+                         PEDDLE_NAMESPACE=peddle \
+                         PEDDLE_VIRTUAL_API=true \
+                         PEDDLE_EMULATE_JAM=true
+GENERATE_HTML          = NO
+GENERATE_LATEX         = NO
+GENERATE_XML           = YES
+XML_OUTPUT             = xml
+XML_PROGRAMLISTING     = NO
+STRIP_FROM_PATH        = ../Peddle
+STRIP_FROM_INC_PATH    = ../Peddle
+HAVE_DOT               = NO
+EXCLUDE_SYMBOLS        = MicroInstruction peddle::MicroInstruction
