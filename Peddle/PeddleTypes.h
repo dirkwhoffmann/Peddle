@@ -152,7 +152,7 @@ enum MicroInstruction {
     BPL_rel, BPL_rel_2,
 
     BRK, BRK_2, BRK_3, BRK_4, BRK_5, BRK_6,
-    BRK_nmi_4, BRK_nmi_5, BRK_nmi_6,
+    BRK_nmi_5, BRK_nmi_6,
 
     BVC_rel, BVC_rel_2,
     BVS_rel, BVS_rel_2,

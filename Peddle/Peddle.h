@@ -275,13 +275,12 @@ public:
 
     /** @brief Serializes the internal state
      *
-     * The function passes all state variables, including the clock, to an
-     * archive (see PeddleSerialization.h). The archive only has to support
-     * bool and integer types. The CPU model is not included, because it is
-     * part of the configuration. The state flags are not included either.
-     * They are derived from the debugger state (breakpoints, watchpoints,
-     * instruction logging), which is not part of the snapshot, so they stay
-     * valid when a snapshot is restored.
+     * The function passes all state variables to an archive. The archive
+     * only has to support bool and integer types. The CPU model is not
+     * included, because it is part of the configuration. The state flags
+     * are not included either. They are derived from the debugger state
+     * (breakpoints, watchpoints, instruction logging), which is not part
+     * of the snapshot, so they stay valid when a snapshot is restored.
      *
      * @param ar  The archive
      * @throws SnapshotError if a reading archive runs out of data

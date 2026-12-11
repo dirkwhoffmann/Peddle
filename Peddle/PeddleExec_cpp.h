@@ -1305,11 +1305,6 @@ Peddle::executeMicroInstruction()
             NOTIFY_PC
             DONE
             
-        case BRK_nmi_4: // Unused (kept to preserve the enum values)
-            
-            PUSH_P
-            CONTINUE
-            
         case BRK_nmi_5:
             
             READ_FROM(0xFFFA);
